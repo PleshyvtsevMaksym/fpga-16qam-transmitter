@@ -5,12 +5,12 @@ import numpy as np
 
 def design_rrc(rolloff: float, span: int, sps: int) -> np.ndarray:
     """
-    Design a Root Raised Cosine FIR filter.
+    Design the Root Raised Cosine pulse-shaping filter.
 
-    The impulse response is evaluated on the normalized time axis
-    t = (n - center) / sps (in symbol periods). The points t = 0 and
-    t = +/-1/(4 * rolloff), where the general equation is 0/0, use
-    their analytical limits.
+    The impulse response is evaluated in symbol periods around the centre tap:
+        t = (n - center) / sps
+    At t = 0 and t = +-1/(4 * rolloff) the formula gives 0/0, so its
+    analytical limits are used there.
 
     Parameters
     ----------

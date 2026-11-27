@@ -587,29 +587,204 @@ def page_dac_output_spectrum(d, page):
 
 # ------------------------------------------------------------------ 04 analog output
 
+def _filter_label():
+    if params.RECON_FILTER_TYPE is None:
+        return "off"
+    label = f"{params.RECON_FILTER_TYPE}, order {params.RECON_FILTER_ORDER}"
+    if params.RECON_FILTER_RIPPLE_DB is not None:
+        label += f", {params.RECON_FILTER_RIPPLE_DB:g} dB ripple"
+    if params.RECON_FILTER_STOPBAND_DB is not None:
+        label += f", {params.RECON_FILTER_STOPBAND_DB:g} dB stop"
+    return label
+
+
+def _delay_samples(before, after):
+    """Lag of after against before from the cross-correlation peak, samples."""
+    before, after = before - np.mean(before), after - np.mean(after)
+    n = 1 << int(np.ceil(np.log2(2 * len(before))))
+    xc = np.fft.irfft(np.fft.rfft(after, n) * np.conj(np.fft.rfft(before, n)), n)
+    lag = int(np.argmax(xc[: len(before)]))
+    return lag
+
+
+def _psd_ref(samples, sampling_rate, d, reference):
+    """Spectrum analyzer probe with its own 0 dBFS reference (peak at digital full scale)."""
+    f, psd = compute_psd(samples, sampling_rate, d["rbw"], reference)
+    return f / 1e6, psd
+
+
+def page_dac_electrical(d, page):
+    m, fs_a = d["m"], d["fs_a"]
+    e = d["dac"]["electrical"]
+    n = _window(d, 40)
+    k = np.arange(n[0] * m, (n[-1] + 1) * m)
+    t = k / fs_a * 1e9
+    unit = e["unit"]
+    values = {"Output type": params.DAC_OUTPUT_TYPE}
+    if params.DAC_OUTPUT_TYPE == "current":
+        values["Current mode"] = params.DAC_CURRENT_MODE
+        values["Full-scale current"] = f"{params.DAC_FULL_SCALE_CURRENT_A * 1e3:g} mA"
+        values["I/V conversion"] = ("none (output is a current)" if params.DAC_IV_TRANSIMPEDANCE_OHM is None
+                                    else f"{params.DAC_IV_TRANSIMPEDANCE_OHM:g} ohm, bias {params.DAC_IV_BIAS_V:g} V")
+        values["Pin A range"] = f"{np.min(e['current_a']) * 1e3:.2f} ... {np.max(e['current_a']) * 1e3:.2f} mA"
+    scale, name = (1e3, "mA") if unit == "A" else (1.0, "V")
+    values["Full scale (AC peak)"] = f"{e['full_scale'] * scale:.4g} {name}"
+    values["DC level"] = f"{e['dc_level'] * scale:.4g} {name}"
+    values["Glitch reference"] = f"{params.DAC_FULL_SCALE_VOLTAGE:g} V peak"
+    fig, ax = page("03-10", "DAC electrical output at the pins (03-08)", values,
+                   "The DAC output in physical units. A current DAC steers I_FS between two pins: "
+                   "IOUTA = I_FS (1 + x)/2 and IOUTB = I_FS (1 - x)/2, so each pin carries a DC of "
+                   "I_FS/2 and the difference IOUTA - IOUTB = x I_FS has none. The I/V conversion "
+                   "(resistor to ground on each pin, or a TIA) turns the current into the voltage "
+                   "that the filter needs. Pure scaling: all impairments of 03-01 ... 03-07 are "
+                   "already in x. The glitch impulse (V*s) refers to the same full-scale voltage.")
+    if e.get("current_a") is not None:
+        label_a = "IOUTA" if e.get("current_b") is not None else "IOUT"
+        ax.step(t, e["current_a"][k] * 1e3, where="post", color=DAC, label=label_a)
+        if e.get("current_b") is not None:
+            ax.step(t, e["current_b"][k] * 1e3, where="post", color=OUTPUT, label="IOUTB")
+        ax.set_ylabel("Pin current (mA)")
+    else:
+        ax.step(t, e["signal"][k], where="post", color=DAC, label="VOUT")
+        ax.set_ylabel("Output voltage (V)")
+    _legend_on_top(ax)
+    ax.set_xlabel("Time (ns)")
+    ax.set_title("DAC pins, 40 clock periods")
+    return fig
+
+
 def page_analog_output(d, page):
-    m, fs_a, fs = d["m"], d["fs_a"], d["full_scale"]
+    m, fs_a = d["m"], d["fs_a"]
+    before, after = d["dac"]["electrical"]["signal"], d["analog"]["filtered"]
+    n = _window(d, 40)
+    k = np.arange(n[0] * m, (n[-1] + 1) * m)
+    lag = _delay_samples(before, after)
+    fig, ax = page("04-1", "Reconstruction filter: DAC staircase in, smooth IF out", {
+        "Filter": _filter_label(),
+        "Cutoff": "off" if params.RECON_FILTER_TYPE is None else f"{params.RECON_FILTER_CUTOFF_HZ / 1e6:g} MHz",
+        "Delay (correlation)": f"{lag / fs_a * 1e9:.2f} ns",
+        "Input peak": f"{np.max(np.abs(before)) * 1e3:.1f} mV",
+        "Output peak": f"{np.max(np.abs(after)) * 1e3:.1f} mV",
+    }, "Black: voltage at the filter input (DAC output after the I/V conversion, 03-08). Red: "
+       "filter output. The filter (unity passband gain) removes the steps, i.e. the images at "
+       "k Fs +- fc, and leaves a smooth IF delayed by its group delay. A current is never "
+       "filtered directly: without I/V conversion the chain stops with an error.")
+    t = k / fs_a * 1e9
+    ax.step(t, before[k], where="post", color=IDEAL, linewidth=0.6, label="filter input")
+    ax.plot(t, after[k], color=OUTPUT, linewidth=1.4, label="filter output")
+    _legend_on_top(ax)
+    ax.set_xlabel("Time (ns)")
+    ax.set_ylabel("Voltage (V)")
+    ax.set_title("Filter input and output, 40 clock periods")
+    return fig
+
+
+def page_analog_output_spectrum(d, page):
+    fs, fs_a = params.SAMPLE_RATE, d["fs_a"]
+    e = d["dac"]["electrical"]
+    f, psd_in = _psd_ref(e["signal"], fs_a, d, e["full_scale"])
+    _, psd_out = _psd_ref(d["analog"]["filtered"], fs_a, d, e["full_scale"])
+    fc, hb = d["fc"] / 1e6, d["half_band"] / 1e6
+    ch_in = _band_power_dbfs(f, psd_in, fc - hb, fc + hb)
+    ch_out = _band_power_dbfs(f, psd_out, fc - hb, fc + hb)
+    values = {"Filter": _filter_label(), "Channel loss": f"{ch_in - ch_out:.3f} dB"}
+    for center in (fs / 1e6 - fc, fs / 1e6 + fc):
+        image = _band_power_dbfs(f, psd_out, center - hb, center + hb) - ch_out
+        values[f"Image {center:g} MHz"] = f"{image:.1f} dBc"
+    values["Floor 50 ... 400 MHz"] = f"{np.median(psd_out[f > 50]):.1f} dBFS/Hz"
+    fig, ax = page("04-2", "Spectrum before and after the reconstruction filter", values,
+                   "Black: filter input (DAC output in volts) with images at k Fs +- fc (03-9). "
+                   "Orange: after the reconstruction filter. 0 dBFS = full-scale sine at the DAC "
+                   "pins. The images must fall below the spurious limit of the transmitter; "
+                   "the channel loss shows the in-band droop of the filter at fc.")
+    ax.plot(f, psd_out, color=OUTPUT, label="after filter (04-01)")
+    ax.plot(f, psd_in, color=IDEAL, linewidth=0.6, label="before: DAC output")
+    ax.legend(loc="upper right")
+    ax.set_xlim(0, fs_a / 2e6)
+    _psd_axes(ax, "PSD 0 ... Fs_a/2", -260, np.max(psd_in) + 10)
+    return fig
+
+
+def page_output_stage(d, page):
+    m, fs_a = d["m"], d["fs_a"]
+    a = d["analog"]
     n = _window(d, 200)
     k = np.arange(n[0] * m, (n[-1] + 1) * m)
-    same = np.array_equal(d["tx"], d["dac"]["output"])
-    fig, ax = page("04-1", "Transmitter analog output (after 04 analog part)", {
-        "Reconstruction filter": "not modelled yet",
-        "Output stage (volts)": "not modelled yet",
-        "Analog noise": "not modelled yet",
-        "Output = DAC output": "yes" if same else "no",
-        "Full scale (later)": f"{params.DAC_FULL_SCALE_VOLTAGE:g} V peak",
-    }, "Signal at the transmitter output connector, the input of the instruments. Black: ideal "
-       "IF samples (01). Red: output of the analog part. The 04 blocks (reconstruction filter, "
-       "output stage, amplifier noise) are not written yet, so the output is still the DAC "
-       "staircase. With the filter in place the red trace becomes a smooth IF that follows the "
-       "black samples with a fixed delay, and the images of 03-9 disappear.")
-    ax.plot(k / fs_a * 1e6, d["tx"][k] / fs, color=OUTPUT, linewidth=0.8, label="transmitter output")
-    ax.plot(n / params.SAMPLE_RATE * 1e6, d["r"]["if_samples"][n] / fs, ".", color=IDEAL,
-            markersize=3, label="ideal IF samples (01)")
+    ac = a["output"] - np.mean(a["output"])
+    load = a["load_impedance"]
+    values = {
+        "Stage": "bypass" if not params.OUTPUT_BUFFER_ENABLED and params.OUTPUT_VOLTAGE_GAIN is None
+        else ("buffer" if params.OUTPUT_BUFFER_ENABLED else "") +
+             ("" if params.OUTPUT_VOLTAGE_GAIN is None else f", gain {params.OUTPUT_VOLTAGE_GAIN:g}"),
+        "Zout / Zload": f"{params.OUTPUT_IMPEDANCE_OHM:g} / " + ("high-Z" if load is None else f"{load:g}") + " ohm",
+        "Total gain to load": f"{a['gain']:.4f} V/V ({20 * np.log10(abs(a['gain'])):.2f} dB)",
+        "Load peak at FS": f"{a['full_scale'] * 1e3:.1f} mV",
+        "Signal RMS on load": f"{np.sqrt(np.mean(ac ** 2)) * 1e3:.2f} mV",
+        "Clipped samples": f"{a['clipped_samples']}",
+    }
+    if load is not None:
+        values["Power into load"] = f"{10 * np.log10(np.mean(ac ** 2) / load / 1e-3):.2f} dBm"
+    if params.OUTPUT_VOLTAGE_MAX_V is not None:
+        peak = np.max(np.abs(a["source"]))
+        rail = min(abs(params.OUTPUT_VOLTAGE_MIN_V), abs(params.OUTPUT_VOLTAGE_MAX_V))
+        values["Headroom to rails"] = f"{20 * np.log10(rail / peak):.1f} dB"
+    fig, ax = page("04-3", "Output stage and load: voltage at the instrument input", values,
+                   "Black: filter output (04-01). Green: voltage on the load after the buffer / "
+                   "amplifier (gain G, clipped at the output swing) and the divider of the output "
+                   "resistance and the load, v_load = G v_in R_L / (R_L + R_out). A 50 ohm "
+                   "back-termination into a 50 ohm instrument halves the voltage (-6 dB). This is "
+                   "the signal the 05 instruments measure; its power in dBm is what the lab "
+                   "spectrum analyzer will show.")
+    t = k / fs_a * 1e6
+    ax.plot(t, a["filtered"][k], color=IDEAL, linewidth=0.6, label="filter output")
+    ax.plot(t, a["output"][k], color=TX, linewidth=1.2, label="load voltage")
     _legend_on_top(ax)
     ax.set_xlabel("Time (us)")
-    ax.set_ylabel("Amplitude (FS)")
-    ax.set_title("Output waveform, 2 symbols")
+    ax.set_ylabel("Voltage (V)")
+    ax.set_title("Output stage, 2 symbols")
+    return fig
+
+
+def page_analog_noise(d, page):
+    a, fs_a = d["analog"], d["fs_a"]
+    fs_load = a["full_scale"]
+    f, psd_clean = _psd_ref(a["load_clean"], fs_a, d, fs_load)
+    _, psd_noisy = _psd_ref(a["output"], fs_a, d, fs_load)
+    p_fs = fs_load ** 2 / 2
+    e_out = a["noise_density"]
+    values = {
+        "Op-amp e_n / i_n": "off" if params.OUTPUT_OPAMP_VOLTAGE_NOISE_V_RTHZ is None else
+        f"{params.OUTPUT_OPAMP_VOLTAGE_NOISE_V_RTHZ * 1e9:g} nV / "
+        + ("-" if params.OUTPUT_OPAMP_CURRENT_NOISE_A_RTHZ is None
+           else f"{params.OUTPUT_OPAMP_CURRENT_NOISE_A_RTHZ * 1e12:g} pA") + " /rtHz",
+        "Source R / T": f"{params.OUTPUT_SOURCE_RESISTANCE_OHM:g} ohm / {params.ANALOG_TEMPERATURE_K:g} K",
+        "Noise on load": f"{e_out * 1e9:.2f} nV/rtHz",
+        "Noise RMS (Fs_a/2)": f"{a['noise_rms'] * 1e6:.1f} uV",
+    }
+    amp_dbfs = None
+    if e_out > 0:
+        amp_dbfs = 10 * np.log10(e_out ** 2 / p_fs)
+        values["Amplifier noise"] = f"{amp_dbfs:.1f} dBFS/Hz"
+        signal = np.mean((a["load_clean"] - np.mean(a["load_clean"])) ** 2)
+        values["SNR in channel (amp)"] = f"{10 * np.log10(signal / (e_out ** 2 * 2 * d['half_band'])):.1f} dB"
+    if params.DAC_NSD_DBFS_HZ is not None:
+        values["DAC noise (03-07)"] = f"{params.DAC_NSD_DBFS_HZ:.1f} dBFS/Hz"
+    fig, ax = page("04-4", "Analog noise: output amplifier on the load", values,
+                   "Black: load voltage without the amplifier noise. Green: with the op-amp "
+                   "voltage noise, its current noise through the source resistance and the "
+                   "resistor thermal noise, e_in = sqrt(e_n^2 + (i_n R_s)^2 + 4kTR_s), times the "
+                   "noise gain to the load. 0 dBFS = full-scale sine on the load. Dashed: "
+                   "amplifier noise level; dotted: DAC NSD. White on the simulation grid; the "
+                   "real op-amp noise rolls off with its bandwidth, only the in-band level matters.")
+    ax.plot(f, psd_noisy, color=TX, label="with amplifier noise (04-03)")
+    ax.plot(f, psd_clean, color=IDEAL, linewidth=0.6, label="without")
+    if amp_dbfs is not None:
+        ax.axhline(amp_dbfs, color=TX, linestyle="--", linewidth=0.8)
+    if params.DAC_NSD_DBFS_HZ is not None:
+        ax.axhline(params.DAC_NSD_DBFS_HZ, color=IDEAL, linestyle=":", linewidth=0.8)
+    ax.legend(loc="upper right")
+    ax.set_xlim(0, fs_a / 2e6)
+    _psd_axes(ax, "PSD on the load 0 ... Fs_a/2", -200, np.max(psd_noisy) + 10)
     return fig
 
 
@@ -737,7 +912,11 @@ PAGES = [
     ("03-7_dac_settling", page_dac_settling),
     ("03-8_dac_analog_output_waveform", page_dac_analog_waveform),
     ("03-9_dac_output_spectrum", page_dac_output_spectrum),
-    ("04-1_transmitter_analog_output", page_analog_output),
+    ("03-10_dac_electrical_output", page_dac_electrical),
+    ("04-1_reconstruction_filter_waveform", page_analog_output),
+    ("04-2_reconstruction_filter_spectrum", page_analog_output_spectrum),
+    ("04-3_output_stage_load", page_output_stage),
+    ("04-4_analog_noise", page_analog_noise),
     ("05-1_tx_channel_spectrum", page_tx_channel),
     ("05-2_vsa_constellation", page_vsa_constellation),
     ("05-3_vsa_error_vector", page_vsa_error),

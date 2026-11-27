@@ -19,10 +19,10 @@ REVERSE_AMPLITUDE_TABLE = {
 
 def qam16_gray_mapping(bits):
     """
-    Convert a binary bitstream into integer I/Q symbols.
+    Map a bitstream to integer 16-QAM I/Q symbols with Gray coding.
 
-    Each group of 4 bits forms one symbol: the first two bits select
-    the I level, the next two bits select the Q level.
+    Every 4 bits form one symbol: the first two pick the I level, the next two
+    the Q level, each from {-3, -1, +1, +3}. Neighbouring levels differ in one bit.
 
     Parameters
     ----------
@@ -62,10 +62,10 @@ def qam16_gray_mapping(bits):
 
 def qam16_gray_demapping(i_symbols, q_symbols):
     """
-    Recover bits from ideal integer I/Q symbols.
+    Recover bits from ideal integer I/Q symbols (inverse of the mapping).
 
-    This is an exact table lookup, not a decision device: noisy or
-    scaled samples must first be rounded to the nearest valid level.
+    Exact table lookup, not a decision device: noisy or scaled samples
+    must be rounded to the nearest valid level first.
 
     Parameters
     ----------

@@ -5,10 +5,11 @@ import numpy as np
 
 def normalize_symbols(symbols: np.ndarray, average_energy: float) -> np.ndarray:
     """
-    Normalize QAM symbols using a specified theoretical average symbol energy.
+    Scale QAM symbols to unit average energy.
 
-    For 16-QAM with levels {-3, -1, +1, +3} the theoretical average energy
-    is 10, so the symbols are divided by sqrt(10) to obtain Es = 1.
+    Divide by the square root of the theoretical average energy:
+        s_norm = s / sqrt(E_avg)
+    For 16-QAM with levels {-3, -1, +1, +3}, E_avg = 10, so Es = 1.
 
     Parameters
     ----------

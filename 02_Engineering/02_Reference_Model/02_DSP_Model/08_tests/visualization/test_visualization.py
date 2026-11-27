@@ -24,10 +24,11 @@ class TestVisualization(unittest.TestCase):
         visualization.apply_plot_style()
         cls.r = run_ideal_reference_pipeline()
         cls.fpga = run_bit_true_fpga_pipeline()
-        cls.dac, cls.tx = main.run_hardware(cls.fpga)
+        cls.dac, cls.analog = main.run_hardware(cls.fpga)
+        cls.tx = cls.analog["output"]
         cls.fs_a = cls.dac["analog_sampling_rate"]
         cls.fs = cls.dac["full_scale"]
-        cls.m = main.measure(cls.tx, cls.r, cls.fs_a, cls.fs)
+        cls.m = main.measure(cls.tx, cls.r, cls.fs_a, cls.analog["full_scale"])
         cls.half_band = (1 + params.RRC_ROLLOFF) * params.SYMBOL_RATE / 2
 
     def tearDown(self):
@@ -100,19 +101,26 @@ class TestVisualization(unittest.TestCase):
         # Spectrum axis reaches Fs_a / 2
         self.assertAlmostEqual(fig.axes[1].get_xlim()[1], self.fs_a / 2e6)
 
-    def test_7_measurement(self):
+    def test_7_analog_output(self):
+        start = 30 * params.SAMPLES_PER_SYMBOL * params.ANALOG_OVERSAMPLING
+        fig = visualization.plot_analog_output(
+            self.dac["electrical"], self.analog, self.fs_a,
+            start_sample=start, num_samples=40 * params.ANALOG_OVERSAMPLING)
+        self.check(fig, 7, 3)
+
+    def test_8_measurement(self):
         fig = visualization.plot_measurement(
             self.m["frequencies"], self.m["psd_dbfs_hz"], self.m["symbols"],
             self.r["normalized_symbols"], self.m["evm_percent"], params.IF_FREQUENCY,
             params.SYMBOL_RATE, params.RRC_ROLLOFF, main.hardware_label())
-        self.check(fig, 7, 3)
+        self.check(fig, 8, 3)
         self.assertIn(f"EVM {self.m['evm_percent']:.2f} %", fig._suptitle.get_text())
 
-    def test_8_evm_sweep(self):
+    def test_9_evm_sweep(self):
         x = np.array([-150.0, -120.0, -90.0])
         fig = visualization.plot_evm_sweep(x, np.array([1.6, 1.7, 6.0]),
                                            np.array([1.6, 1.7, 6.1]), "NSD (dBFS/Hz)", 12.5)
-        self.check(fig, 8, 1)
+        self.check(fig, 9, 1)
         self.assertEqual(fig.axes[0].get_yscale(), "log")
 
     def test_theory_awgn(self):

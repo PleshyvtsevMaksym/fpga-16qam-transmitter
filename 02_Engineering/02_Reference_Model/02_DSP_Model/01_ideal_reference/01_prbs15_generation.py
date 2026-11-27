@@ -3,16 +3,12 @@
 
 def prbs15_generator(num_bits: int, seed: int = 0x7FFF) -> list[int]:
     """
-    Generate PRBS15 bits using a 15-bit Fibonacci LFSR.
+    Generate PRBS15 test bits with a 15-bit Fibonacci LFSR (ITU-T O.150, XAPP884).
 
-    Reference: AMD/Xilinx XAPP884, ITU-T O.150.
-    Polynomial: P(x) = x^15 + x^14 + 1.
-
-    The feedback is calculated as stage 15 XOR stage 14.
-    The feedback is inverted at the output, while the
-    non-inverted feedback is shifted into stage 1.
-
-    The register has a maximum period of 32767 bits.
+    Each clock the feedback is stage 15 XOR stage 14, i.e. the polynomial:
+        P(x) = x^15 + x^14 + 1
+    The feedback goes into stage 1 and is sent out inverted (O.150).
+    The sequence repeats after 2^15 - 1 = 32767 bits.
 
     Parameters
     ----------

@@ -19,27 +19,17 @@ def demodulate_if(
     reference_symbols: np.ndarray
 ) -> tuple[np.ndarray, dict]:
     """
-    Recover symbols from a real IF signal like a vector signal analyzer.
+    Recover symbols from a real IF signal like a VSA in "known data" mode.
 
-    A laboratory VSA does not know the delay, gain or phase of the device
-    under test. It finds them from the known transmitted sequence
-    ("known data" mode) and corrects them before measuring EVM:
-
-    1. Downconversion: baseband[n] = 2 * x[n] * exp(-j*2*pi*fc*n/Fs)
-       (factor 2 restores the amplitude; the image at -2 fc is removed
-       by the matched filter).
-    2. Matched filter: time-reversed transmit RRC.
-    3. Timing and frame sync: the delay d (in samples) that maximizes
-           |c[d]| = | sum_k matched[d + sps*k] * conj(ref[k]) |
-       coarse with an FFT cross-correlation on a decimated grid,
-       then exact for every d around the coarse peak.
-       For the ideal transmitter d = L - 1 (two RRC filters).
-    4. Gain and phase: complex least-squares factor
-           g = sum(conj(rx) * ref) / sum(|rx|^2),   rx_corrected = g * rx
-       The device gain is 1/|g| and its phase rotation is -angle(g).
-
-    Timing is found to the nearest sample (Ts / Tsym = 1 % of a symbol);
-    a fractional delay and a frequency offset are not corrected.
+    Downconvert to baseband (factor 2 restores the amplitude):
+        baseband[n] = 2 * x[n] * exp(-j 2 pi fc n / Fs)
+    Matched-filter with the time-reversed RRC, then find the delay d that best
+    matches the known symbols (coarse FFT search, then exact):
+        |c[d]| = | sum_k matched[d + sps*k] * conj(ref[k]) |
+    Correct gain and phase with one least-squares complex factor:
+        g = sum(conj(rx) * ref) / sum(|rx|^2),   rx_corrected = g * rx
+    Device gain = 1/|g|, phase = -angle(g). Timing to the nearest sample
+    (1 % of a symbol); fractional delay and frequency offset are not corrected.
 
     Parameters
     ----------
@@ -152,7 +142,8 @@ def compute_evm(received: np.ndarray, reference: np.ndarray) -> float:
     """
     Compute the RMS error vector magnitude in percent.
 
-    EVM = sqrt( mean(|received - reference|^2) / mean(|reference|^2) ) * 100 %
+    Error power compared with reference power:
+        EVM = sqrt( mean(|rx - ref|^2) / mean(|ref|^2) ) * 100 %
 
     Parameters
     ----------

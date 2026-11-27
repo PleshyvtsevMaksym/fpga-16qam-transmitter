@@ -11,11 +11,12 @@ def add_clock_phase_noise(
     seed: int | None
 ) -> np.ndarray:
     """
-    Add the error of the clock phase noise given by the datasheet mask L(f).
+    Add the error caused by the clock phase noise from the datasheet mask L(f).
 
-    L(f) is interpolated in dB over log10(f), turned into a random clock
-    phase phi[n] with PSD 2 * 10^(L/10), and applied as timing error
-    dt = phi / (2 pi Fs) to the DAC steps (as in 03-04).
+    L(f) is interpolated in dB over log f and turned into a random phase with:
+        S_phi(f) = 2 * 10^(L(f) / 10)
+    The phase is a timing error that shifts the DAC steps as in 03-04:
+        dt[n] = phi[n] / (2 pi Fs)
 
     Parameters
     ----------

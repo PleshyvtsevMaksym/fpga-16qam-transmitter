@@ -10,10 +10,10 @@ def compute_spectrum(
     """
     Compute the normalized two-sided amplitude spectrum in dB.
 
-    The magnitude is |X[k]| / N of a single FFT over the whole signal
-    (rectangular window), so a complex tone of amplitude A gives A and a
-    real cosine of amplitude A gives A / 2 in each of its two bins.
-    This is an amplitude spectrum, not a calibrated PSD.
+    One FFT over the whole signal (rectangular window), scaled by N:
+        |X[k]| / N
+    A complex tone of amplitude A shows A, a real cosine A / 2 in each of
+    its two bins. Amplitude spectrum, not a calibrated PSD.
 
     Parameters
     ----------
@@ -75,11 +75,11 @@ def compute_psd(
     reference_level: float
 ) -> tuple[np.ndarray, np.ndarray]:
     """
-    Measure the one-sided power spectral density like a spectrum analyzer.
+    Measure the one-sided PSD like a spectrum analyzer.
 
-    Welch average of Hann-windowed segments (50 % overlap), segment length
-    set by the resolution bandwidth RBW = 1.5 * Fs / N_seg; result in
-    dBFS/Hz, 0 dBFS = sine with peak reference_level.
+    Welch average of Hann segments, 50 % overlap; the segment length sets the RBW:
+        RBW = 1.5 * Fs / N_seg
+    Result in dBFS/Hz, 0 dBFS = sine with peak reference_level.
 
     Parameters
     ----------

@@ -20,7 +20,8 @@ def apply_zero_order_hold(
     """
     Hold every DAC sample for one clock period on an M times finer analog grid.
 
-    y[n*M + m] = x[n], m = 0 ... M-1, Fs_a = M * Fs (NRZ staircase).
+    Each sample is repeated M times, giving the staircase of a real DAC:
+        y[n*M + m] = x[n],   m = 0 ... M-1,   Fs_a = M * Fs
 
     Parameters
     ----------
@@ -59,11 +60,12 @@ def add_dac_glitches(
     full_scale_voltage: float
 ) -> np.ndarray:
     """
-    Add a switching glitch at every DAC code transition.
+    Add a switching glitch at every DAC code change.
 
-    Area = glitch_impulse * toggled_bits / N (V*s, worst case = major carry),
-    converted to signal units; rectangular pulse of L = max(1, round(dur*Fs_a))
-    analog samples starting at each transition, positive sign (ASSUMPTION).
+    The glitch area grows with the number of toggled bits (worst = major carry):
+        area = glitch_impulse * toggled_bits / N        (V*s)
+    It is a positive rectangular pulse (ASSUMPTION) right after each change:
+        L = max(1, round(duration * Fs_a)) samples
 
     Parameters
     ----------
@@ -149,10 +151,13 @@ def apply_settling(
     settling_accuracy: float
 ) -> np.ndarray:
     """
-    Apply the finite DAC settling as a single-pole response.
+    Apply the finite DAC settling as a single-pole (RC-like) response.
 
-    tau = t_s / ln(1/accuracy), alpha = 1 - exp(-1/(tau*Fs_a)),
-    y[k] = y[k-1] + alpha*(x[k] - y[k-1]), y[-1] = 0.
+    The time constant follows from the datasheet settling time and accuracy:
+        tau = t_s / ln(1 / accuracy)
+    Every sample moves a fraction alpha toward the input:
+        alpha = 1 - exp(-1 / (tau * Fs_a))
+        y[k]  = y[k-1] + alpha * (x[k] - y[k-1]),   y[-1] = 0
 
     Parameters
     ----------

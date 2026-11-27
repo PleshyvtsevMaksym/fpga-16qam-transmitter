@@ -10,9 +10,10 @@ ROUNDING_MODES = ("round", "truncate")
 
 def signed_range(num_bits: int) -> tuple[int, int]:
     """
-    Return the two's complement range of a signed num_bits-wide word.
+    Return the two's complement range of a signed N-bit word.
 
-    min = -2^(N-1),  max = 2^(N-1) - 1
+    An N-bit signed word holds:
+        min = -2^(N-1),   max = 2^(N-1) - 1
 
     Parameters
     ----------
@@ -35,7 +36,8 @@ def required_bits(max_abs: int) -> int:
     """
     Smallest signed word width that holds every value in [-max_abs, max_abs].
 
-    N = ceil(log2(max_abs + 1)) + 1   (one extra bit for the sign)
+    Bits for the magnitude plus one for the sign:
+        N = ceil(log2(max_abs + 1)) + 1
 
     Parameters
     ----------
@@ -59,15 +61,12 @@ def quantize_coefficients(
     num_bits: int
 ) -> tuple[np.ndarray, float]:
     """
-    Convert real filter coefficients to signed integers of num_bits bits.
+    Convert real filter coefficients to signed N-bit integers, like a Vivado .coe file.
 
-    The largest coefficient is scaled to the largest positive code, as a
-    coefficient file (.coe) for the Vivado FIR Compiler would be:
-
+    The largest coefficient is scaled to the largest positive code:
         scale    = (2^(N-1) - 1) / max(|h|)
         h_int[k] = round(h[k] * scale)
-
-    The quantization error of every coefficient is at most 0.5 LSB.
+    So every coefficient is off by at most 0.5 LSB.
 
     Parameters
     ----------
@@ -108,13 +107,12 @@ def quantize_coefficients(
 
 def shift_right(values: np.ndarray, shift: int, rounding: str) -> np.ndarray:
     """
-    Divide integers by 2^shift as the FPGA does: drop the shift LSBs.
+    Divide integers by 2^shift as the FPGA does: drop the lowest bits.
 
-    truncate:  y = x >> shift                      (floor, free in hardware)
-    round:     y = (x + 2^(shift-1)) >> shift      (round half up, one adder)
-
-    Truncation has a mean error of -0.5 LSB (a small DC offset); rounding
-    has none.
+    Truncation just cuts the bits (free, but -0.5 LSB mean error = small DC):
+        y = x >> shift
+    Rounding adds half an LSB first (one adder, no DC error):
+        y = (x + 2^(shift-1)) >> shift
 
     Parameters
     ----------
@@ -158,10 +156,11 @@ def shift_right(values: np.ndarray, shift: int, rounding: str) -> np.ndarray:
 
 def saturate(values: np.ndarray, num_bits: int) -> tuple[np.ndarray, int]:
     """
-    Limit integers to a signed num_bits-wide word (saturation logic).
+    Limit integers to a signed N-bit word, like saturation logic.
 
-    Values outside -2^(N-1) ... 2^(N-1) - 1 are clipped to the nearest
-    limit instead of wrapping around, as two's complement overflow would.
+    Values outside the range are clipped instead of wrapping around
+    as two's complement overflow would:
+        y = clip(x, -2^(N-1), 2^(N-1) - 1)
 
     Parameters
     ----------

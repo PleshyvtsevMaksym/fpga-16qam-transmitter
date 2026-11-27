@@ -13,8 +13,9 @@ def quantize_dac(
     """
     Quantize samples to the 2^N output levels of an ideal N-bit DAC.
 
-    Two's complement codes in -2^(N-1) ... 2^(N-1) - 1 (saturated),
-    LSB = 2 * full_scale / 2^N.
+    One DAC step is:
+        LSB = 2 * full_scale / 2^N
+    Codes are two's complement, -2^(N-1) ... 2^(N-1) - 1, saturated at the ends.
 
     Parameters
     ----------
@@ -74,6 +75,9 @@ def quantize_dac(
 def compute_full_scale(samples: np.ndarray, backoff_db: float) -> float:
     """
     Compute the DAC full scale from the signal peak and the back-off.
+
+    The peak sits back-off dB below full scale:
+        full_scale = peak * 10^(backoff_dB / 20)
 
     Parameters
     ----------

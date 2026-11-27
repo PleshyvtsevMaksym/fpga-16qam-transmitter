@@ -83,6 +83,37 @@ def _hz(frequency):
     return f"{frequency:g}"
 
 
+def _filter(p):
+    """Reconstruction filter in a few characters: butter 5, 15 MHz."""
+    if p.RECON_FILTER_TYPE is None:
+        return "off"
+    return f"{p.RECON_FILTER_TYPE} {p.RECON_FILTER_ORDER}, {p.RECON_FILTER_CUTOFF_HZ / 1e6:g} MHz"
+
+
+def _electrical(p):
+    """03-08 output in a few characters: I diff 20 mA, I/V 25 ohm."""
+    if p.DAC_OUTPUT_TYPE == "voltage":
+        return f"V {p.DAC_OUTPUT_FULL_SCALE_V:g} V FS, mid {p.DAC_OUTPUT_MIDSCALE_V:g} V"
+    text = f"I {p.DAC_CURRENT_MODE[:4]} {p.DAC_FULL_SCALE_CURRENT_A * 1e3:g} mA"
+    if p.DAC_IV_TRANSIMPEDANCE_OHM is not None:
+        text += f", I/V {p.DAC_IV_TRANSIMPEDANCE_OHM:g} ohm"
+    return text
+
+
+def _stage(p):
+    """04-02 output stage in a few characters: buf G1 +-2.5V 50/50."""
+    text = "buf" if p.OUTPUT_BUFFER_ENABLED else "no buf"
+    if p.OUTPUT_VOLTAGE_GAIN is not None:
+        text += f" G{p.OUTPUT_VOLTAGE_GAIN:g}"
+    if p.OUTPUT_VOLTAGE_MAX_V is not None:
+        text += f" {p.OUTPUT_VOLTAGE_MIN_V:g}/{p.OUTPUT_VOLTAGE_MAX_V:g}V"
+    load = "hiZ" if p.LOAD_IMPEDANCE_OHM is None else f"{p.LOAD_IMPEDANCE_OHM:g}"
+    text += f" {p.OUTPUT_IMPEDANCE_OHM:g}/{load} ohm"
+    if p.OUTPUT_OPAMP_VOLTAGE_NOISE_V_RTHZ is not None:
+        text += f" {p.OUTPUT_OPAMP_VOLTAGE_NOISE_V_RTHZ * 1e9:g}nV"
+    return text
+
+
 def parameter_columns() -> list[str]:
     """
     Parameters of the run, as four text columns for the top of every page.
@@ -128,14 +159,16 @@ def parameter_columns() -> list[str]:
         f"Glitch          {_value(p.DAC_GLITCH_IMPULSE_VS, 1e12, 'pV*s')}, "
         f"{p.DAC_GLITCH_DURATION_S * 1e9:g} ns",
         f"Settling        {_value(p.DAC_SETTLING_TIME_S, 1e9, 'ns')} to {p.DAC_SETTLING_ACCURACY * 100:g} %",
+        f"Pins (03-08)    {_electrical(p)}",
     ])
     other = "\n".join([
         "CLOCK / OUTPUT / INSTRUMENTS",
         f"Jitter clk/DAC  {_value(p.CLOCK_JITTER_RMS, 1e12, 'ps')} / {_value(p.DAC_JITTER_RMS, 1e12, 'ps')}",
         f"L(f) dBc/Hz     {mask_lines[0]}",
         *[f"                {line}" for line in mask_lines[1:]],
-        f"Full scale      {p.DAC_FULL_SCALE_VOLTAGE:g} V peak",
         f"Analog grid     M = {p.ANALOG_OVERSAMPLING} ({p.ANALOG_OVERSAMPLING * p.SAMPLE_RATE / 1e6:g} MSa/s)",
+        f"Recon. filter   {_filter(p)}",
+        f"Output stage    {_stage(p)}",
         f"Analyzer RBW    {p.SPECTRUM_RBW_HZ / 1e3:g} kHz",
         f"VSA filter      RRC a = {p.VSA_RRC_ROLLOFF}, span {p.VSA_RRC_SPAN}",
     ])

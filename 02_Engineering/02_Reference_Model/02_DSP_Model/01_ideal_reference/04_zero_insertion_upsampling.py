@@ -5,10 +5,10 @@ import numpy as np
 
 def upsample_symbols(symbols: np.ndarray, samples_per_symbol: int) -> np.ndarray:
     """
-    Upsample QAM symbols by inserting zeros between symbols.
+    Upsample symbols by inserting zeros between them.
 
-    Symbol k is placed at sample index k * samples_per_symbol and is
-    followed by (samples_per_symbol - 1) zeros.
+    Symbol k lands at index k * sps, followed by sps - 1 zeros:
+        y[k * sps] = s[k],   all other samples = 0
 
     Parameters
     ----------

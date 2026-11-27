@@ -12,7 +12,8 @@ def apply_offset_gain_error(
     """
     Apply the static offset and gain error of the DAC (datasheet, % FSR).
 
-    y = (1 + gain / 100) * x + offset / 100 * FSR,  FSR = 2 * full_scale.
+    The gain error scales the signal, the offset shifts it:
+        y = (1 + gain / 100) * x + offset / 100 * FSR,   FSR = 2 * full_scale
 
     Parameters
     ----------

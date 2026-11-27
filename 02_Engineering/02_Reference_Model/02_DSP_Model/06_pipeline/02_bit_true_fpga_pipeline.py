@@ -48,24 +48,14 @@ generate_nco = _fpga.generate_nco
 
 def run_bit_true_fpga_pipeline():
     """
-    Run the bit-true FPGA transmitter: integers of fixed width, as in HDL.
+    Run the bit-true FPGA transmitter: fixed-width integers, exactly as in HDL.
 
-    Same algorithm as run_ideal_reference_pipeline, but every value is an integer of
-    the width set in params (section 4), exactly as the HDL will compute it.
-    The output is the stream of DAC codes; it later serves as the golden
-    reference for the HDL testbench (bit-by-bit comparison).
-
-        bits -> Gray levels +-1, +-3 (3-bit integers)
-        -> zero insertion x sps
-        -> FIR with FPGA_COEF_BITS coefficients, full-precision accumulator
-        -> drop LSBs to FPGA_FIR_OUT_BITS (rounding, saturation)
-        -> DDS cos/sin (FPGA_NCO_* widths)
-        -> I*cos - Q*sin (full precision)
-        -> constant gain (FPGA_GAIN_BITS) to DAC codes, DAC_BITS wide, with
-           the peak DAC_BACKOFF_DB below full scale
-
-    01-03 (division by sqrt(10)) has no block of its own: it is a
-    constant factor and is absorbed in the output gain.
+    Same chain as the ideal model, every value with its width from params (4).
+    The DAC codes are the golden reference for the HDL testbench:
+        bits -> Gray levels +-1, +-3 -> zero insertion -> FIR (FPGA_COEF_BITS)
+        -> round / saturate to FPGA_FIR_OUT_BITS -> DDS cos/sin -> I*cos - Q*sin
+        -> constant gain to DAC_BITS codes with DAC_BACKOFF_DB back-off
+    The division by sqrt(10) has no block: it is absorbed in the output gain.
 
     Returns
     -------

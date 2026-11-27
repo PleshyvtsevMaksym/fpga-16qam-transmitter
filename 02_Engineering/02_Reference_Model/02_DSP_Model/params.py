@@ -93,17 +93,50 @@ DAC_JITTER_RMS = None              # DAC internal (aperture) jitter, s; None = n
 
 # 5.6 DAC output dynamics (on the analog time grid)
 ANALOG_OVERSAMPLING = 8            # Analog grid Fs_a = M * Fs (simulation, not hardware)
-DAC_FULL_SCALE_VOLTAGE = 0.5       # Output peak voltage at full scale, V; ASSUMPTION (e.g. 20 mA into 25 ohm)
+DAC_FULL_SCALE_VOLTAGE = 0.5       # Peak voltage at full scale where the glitch impulse is specified, V;
+                                   # = 03-08 electrical full scale (20 mA x 25 ohm differential); ASSUMPTION
 DAC_GLITCH_IMPULSE_VS = 2e-12      # Glitch impulse, V*s (datasheet: "glitch impulse", pV*s); ASSUMPTION
 DAC_GLITCH_DURATION_S = 2e-9       # Glitch duration, s; ASSUMPTION
 DAC_SETTLING_TIME_S = 10e-9        # Settling time, s (datasheet: "settling time"); ASSUMPTION
 DAC_SETTLING_ACCURACY = 1e-3       # Accuracy of the settling spec (0.1 %); ASSUMPTION
 
+# 5.7 DAC electrical output (03-08): model units -> V or A at the DAC pins
+DAC_OUTPUT_TYPE = "current"        # "voltage" or "current"; ASSUMPTION (high-speed DACs: current)
+# Voltage DAC only (else None)
+DAC_OUTPUT_FULL_SCALE_V = None     # Output peak at digital full scale, V
+DAC_OUTPUT_MIDSCALE_V = None       # Output at mid-scale code (DC bias), V; 0 = bipolar
+# Current DAC only (else None)
+DAC_CURRENT_MODE = "differential"  # "bipolar", "unipolar" (one pin) or "differential" (IOUTA - IOUTB)
+DAC_FULL_SCALE_CURRENT_A = 20e-3   # I_FS of one output (0 ... I_FS), A; ASSUMPTION (typ. 2 ... 20 mA)
+DAC_IV_TRANSIMPEDANCE_OHM = 25.0   # I/V gain: 25 ohm to ground on each pin; None = stays a current; ASSUMPTION
+DAC_IV_BIAS_V = 0.0                # DC voltage added by the I/V stage, V; None with no I/V
+
 
 # ============================================================
 # 6. ANALOG OUTPUT PARAMETERS (04 analog output)
 # ============================================================
-# Reconstruction filter, output stage and load: added with 04-01 ... 04-03.
+# Values from the filter datasheet / design; ASSUMPTION until the filter is chosen.
+
+# 6.1 Reconstruction filter (04-01)
+RECON_FILTER_TYPE = "butter"       # "butter", "bessel", "cheby1" or "ellip"; None = no filter
+RECON_FILTER_ORDER = 5             # Number of poles; ASSUMPTION
+RECON_FILTER_CUTOFF_HZ = 15e6      # -3 dB (butter/bessel) or passband edge (cheby1/ellip); ASSUMPTION
+RECON_FILTER_RIPPLE_DB = None      # Passband ripple, cheby1/ellip only
+RECON_FILTER_STOPBAND_DB = None    # Stopband attenuation, ellip only
+
+# 6.2 Output stage (04-02)
+OUTPUT_BUFFER_ENABLED = True       # Unity-gain buffer after the filter; ASSUMPTION
+OUTPUT_VOLTAGE_GAIN = 1.0          # Op-amp gain, V/V (difference amp: differential -> single-ended); None = none; ASSUMPTION
+OUTPUT_VOLTAGE_MIN_V = -2.5        # Op-amp output swing, V (e.g. +-5 V supply); None = no clipping; ASSUMPTION
+OUTPUT_VOLTAGE_MAX_V = 2.5         # ASSUMPTION
+OUTPUT_IMPEDANCE_OHM = 50.0        # Back-termination resistor, ohm; ASSUMPTION
+LOAD_IMPEDANCE_OHM = 50.0          # Instrument input (spectrum analyzer / VSA), ohm; None = high-Z scope
+
+# 6.3 Analog noise (04-03), op-amp datasheet; amplifier noise gain is derived from 6.2
+OUTPUT_OPAMP_VOLTAGE_NOISE_V_RTHZ = 4e-9     # e_n, V/sqrt(Hz); None = no amplifier noise; ASSUMPTION (typ. high-speed op-amp)
+OUTPUT_OPAMP_CURRENT_NOISE_A_RTHZ = 2.5e-12  # i_n, A/sqrt(Hz); None = ignored; ASSUMPTION
+OUTPUT_SOURCE_RESISTANCE_OHM = 25.0          # Resistance at the op-amp input (= I/V resistor), ohm; ASSUMPTION
+ANALOG_TEMPERATURE_K = 290.0                 # Resistor temperature, K (standard 290 K)
 
 
 # ============================================================

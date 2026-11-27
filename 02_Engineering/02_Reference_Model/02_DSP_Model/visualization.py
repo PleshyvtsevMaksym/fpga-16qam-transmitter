@@ -4,8 +4,9 @@ Figures of the 16-QAM transmitter model, in the order the signal passes the chai
     1 Symbol mapping (01)          2 Pulse shaping (01)
     3 FPGA output, bit-true vs ideal (02)
     4 DAC transfer curve (03-01..03)   5 DAC clock (03-04..05)
-    6 DAC output dynamics (03-06..07)  7 Instruments at the TX output (05)
-    8 EVM sweep (05)                   (theory) AWGN constellation
+    6 DAC output dynamics (03-06..07)  7 Analog output in volts (03-08, 04)
+    8 Instruments at the TX output (05)  9 EVM sweep (05)
+    (theory) AWGN constellation
 
 Every figure shows the ideal reference (black) together with the realistic
 signal after that step. Spectra are measured with the virtual spectrum
@@ -475,6 +476,72 @@ def plot_dac_output_dynamics(
     return fig
 
 
+def plot_analog_output(
+    electrical: dict,
+    analog: dict,
+    analog_sampling_rate: float,
+    start_sample: int,
+    num_samples: int
+):
+    """
+    Figure 7: DAC pins (03-08), filter input/output (04-01), load voltage (04-02).
+
+    Parameters
+    ----------
+    electrical : dict
+        03-08 result (signal, unit, pin currents).
+    analog : dict
+        04 pipeline result (filtered, output, ...).
+    analog_sampling_rate : float
+        Fs_a in Hz.
+    start_sample, num_samples : int
+        Analog-grid samples shown.
+    """
+
+    k = np.arange(start_sample, start_sample + num_samples)
+    t = k / analog_sampling_rate * 1e9
+
+    fig, (ax_dac, ax_filter, ax_load) = plt.subplots(3, 1, figsize=(10, 9), sharex=True)
+    fig.suptitle("7  Analog output: DAC pins -> reconstruction filter -> load")
+
+    # 1. DAC pins: currents A/B or the voltage output
+    if electrical.get("current_a") is not None:
+        ax_dac.step(t, electrical["current_a"][k] * 1e3, where="post", color=DAC_COLOR,
+                    label="IOUTA" if electrical.get("current_b") is not None else "IOUT")
+        if electrical.get("current_b") is not None:
+            ax_dac.step(t, electrical["current_b"][k] * 1e3, where="post", color=Q_COLOR,
+                        label="IOUTB")
+        ax_dac.set_ylabel("Current (mA)")
+    else:
+        ax_dac.step(t, electrical["signal"][k], where="post", color=DAC_COLOR, label="VOUT")
+        ax_dac.set_ylabel("Voltage (V)")
+    ax_dac.set_title("03-08 DAC output pins")
+    ax_dac.legend(loc="upper right")
+
+    # 2. Reconstruction filter: input and output voltage
+    ax_filter.step(t, electrical["signal"][k], where="post", color=IDEAL_COLOR, linewidth=0.6,
+                   label="filter input (after I/V)")
+    ax_filter.plot(t, analog["filtered"][k], color=OUTPUT_COLOR, linewidth=1.2,
+                   label="filter output")
+    ax_filter.set_ylabel("Voltage (V)")
+    ax_filter.set_title("04-01 Reconstruction filter")
+    ax_filter.legend(loc="upper right")
+
+    # 3. Output stage: amplifier output and voltage on the load
+    load = analog["load_impedance"]
+    ax_load.plot(t, analog["source"][k], color=IDEAL_COLOR, linewidth=0.6,
+                 label="stage output (before Zout)")
+    ax_load.plot(t, analog["output"][k], color=TX_COLOR, linewidth=1.2,
+                 label="load voltage" + ("" if load is None else f" ({load:g} ohm)"))
+    ax_load.set_ylabel("Voltage (V)")
+    ax_load.set_title("04-02 Output stage and load")
+    ax_load.legend(loc="upper right")
+    for ax in fig.axes:
+        ax.set_xlabel("Time (ns)")
+
+    return fig
+
+
 def plot_measurement(
     frequencies: np.ndarray,
     psd_dbfs_hz: np.ndarray,
@@ -512,7 +579,7 @@ def plot_measurement(
     fig = plt.figure(figsize=(12, 4.6))
     grid = fig.add_gridspec(1, 3, width_ratios=[1.4, 1, 1.2])
     ax_f, ax_c, ax_e = (fig.add_subplot(grid[0, i]) for i in range(3))
-    fig.suptitle(f"7  Transmitter output, virtual instruments: EVM {evm_percent:.2f} %\n"
+    fig.suptitle(f"8  Transmitter output, virtual instruments: EVM {evm_percent:.2f} %\n"
                  + textwrap.fill(hardware_label, 150), fontsize=9)
 
     # 1. Spectrum analyzer: channel and adjacent channels
@@ -576,7 +643,7 @@ def plot_evm_sweep(
     """
 
     fig, ax = plt.subplots(figsize=(6.5, 4.2))
-    fig.suptitle(f"8  EVM vs {x_label.split(' (')[0]}")
+    fig.suptitle(f"9  EVM vs {x_label.split(' (')[0]}")
 
     ax.semilogy(x_values, evm_theory, "-", color=IDEAL_COLOR, label="theory")
     ax.semilogy(x_values, evm_measured, "o", color=TX_COLOR, markersize=4,
