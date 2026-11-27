@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_number, check_signal
+
 
 def apply_dac_nonlinearity(
     samples: np.ndarray,
@@ -35,14 +37,7 @@ def apply_dac_nonlinearity(
     """
 
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-
-    if np.iscomplexobj(samples):
-        raise TypeError("Samples must be real DAC output samples.")
+    check_signal(samples, "Samples", "real", require_finite=False)
 
     for hd_dbc in (hd2_dbc, hd3_dbc):
         if hd_dbc is not None and (not np.isfinite(hd_dbc) or hd_dbc >= 0):
@@ -52,8 +47,7 @@ def apply_dac_nonlinearity(
     if hd2_dbc is None and hd3_dbc is None:
         return samples.copy()
 
-    if not np.isfinite(full_scale) or full_scale <= 0:
-        raise ValueError("Full scale must be a positive finite number.")
+    check_number("Full scale", full_scale, "positive")
 
     if not np.isfinite(test_level_dbfs) or test_level_dbfs > 0:
         raise ValueError("Test level must be a finite value <= 0 dBFS.")

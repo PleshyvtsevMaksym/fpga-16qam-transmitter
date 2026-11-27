@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_number, check_signal
+
 
 def compute_spectrum(
     samples: np.ndarray,
@@ -31,20 +33,9 @@ def compute_spectrum(
     """
 
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
+    check_signal(samples, "Samples", "numeric", require_finite=True)
 
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-
-    if not np.issubdtype(samples.dtype, np.number):
-        raise TypeError("Samples must contain numeric values.")
-
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples must contain finite values.")
-
-    if not np.isfinite(sampling_rate) or sampling_rate <= 0:
-        raise ValueError("Sampling rate must be positive and finite.")
+    check_number("Sampling rate", sampling_rate, "positive")
 
     # 2. Compute FFT
     N = len(samples)
@@ -107,8 +98,7 @@ def compute_psd(
         raise TypeError("Samples must be real.")
     for name, value in (("Sampling rate", sampling_rate), ("RBW", rbw),
                         ("Reference level", reference_level)):
-        if not np.isfinite(value) or value <= 0:
-            raise ValueError(f"{name} must be positive and finite.")
+        check_number(name, value, "positive")
 
     # 2. Segment length from the RBW (Hann ENBW = 1.5 bins), power of two
     segment = 1 << int(np.ceil(np.log2(1.5 * sampling_rate / rbw)))

@@ -2,18 +2,10 @@
 
 import numpy as np
 
+from validation import check_number, check_signal
+
 OUTPUT_TYPES = ("voltage", "current")
 CURRENT_MODES = ("bipolar", "unipolar", "differential")
-
-
-def _check_number(name, value, allow_zero, allow_negative):
-    """Raise if value is not a finite real number with the allowed sign."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
-        raise TypeError(f"{name} must be numeric.")
-    if not np.isfinite(value):
-        raise ValueError(f"{name} must be finite.")
-    if (value < 0 and not allow_negative) or (value == 0 and not allow_zero):
-        raise ValueError(f"{name} must be {'non-negative' if allow_zero else 'positive'}.")
 
 
 def convert_dac_output(
@@ -74,15 +66,8 @@ def convert_dac_output(
     # 1. Input validation
 
     # 1.1 Samples and model full scale
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-    if not np.issubdtype(samples.dtype, np.number) or np.iscomplexobj(samples):
-        raise TypeError("Samples must contain real numeric values.")
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples must be finite.")
-    _check_number("Full scale", full_scale, allow_zero=False, allow_negative=False)
+    check_signal(samples, "Samples", "real", require_finite=True)
+    check_number("Full scale", full_scale, "positive")
 
     # 1.2 Output type and the parameters it needs
     if output_type not in OUTPUT_TYPES:
@@ -92,8 +77,8 @@ def convert_dac_output(
             raise ValueError("Voltage DAC needs full-scale voltage and mid-scale voltage.")
         if any(v is not None for v in (current_mode, full_scale_current, transimpedance, iv_bias_voltage)):
             raise ValueError("Voltage DAC takes no current mode, current or I/V values (use None).")
-        _check_number("Full-scale voltage", full_scale_voltage, allow_zero=False, allow_negative=False)
-        _check_number("Mid-scale voltage", voltage_midscale, allow_zero=True, allow_negative=True)
+        check_number("Full-scale voltage", full_scale_voltage, "positive")
+        check_number("Mid-scale voltage", voltage_midscale, "any")
     else:
         if current_mode not in CURRENT_MODES:
             raise ValueError(f"Current mode must be one of {CURRENT_MODES}.")
@@ -101,12 +86,12 @@ def convert_dac_output(
             raise ValueError("Current DAC needs the full-scale current.")
         if full_scale_voltage is not None or voltage_midscale is not None:
             raise ValueError("Current DAC takes no full-scale or mid-scale voltage (use None).")
-        _check_number("Full-scale current", full_scale_current, allow_zero=False, allow_negative=False)
+        check_number("Full-scale current", full_scale_current, "positive")
         if (transimpedance is None) != (iv_bias_voltage is None):
             raise ValueError("Transimpedance and I/V bias voltage are set together (both or None).")
         if transimpedance is not None:
-            _check_number("Transimpedance", transimpedance, allow_zero=False, allow_negative=True)
-            _check_number("I/V bias voltage", iv_bias_voltage, allow_zero=True, allow_negative=True)
+            check_number("Transimpedance", transimpedance, "non-zero")
+            check_number("I/V bias voltage", iv_bias_voltage, "any")
 
     # 2. Normalized signal: -1 ... +1 at digital full scale
     x = samples / full_scale

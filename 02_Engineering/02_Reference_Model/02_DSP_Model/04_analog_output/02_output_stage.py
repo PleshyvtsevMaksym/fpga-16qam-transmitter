@@ -2,15 +2,7 @@
 
 import numpy as np
 
-
-def _check_number(name, value, allow_zero, allow_negative):
-    """Raise if value is not a finite real number with the allowed sign."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
-        raise TypeError(f"{name} must be numeric.")
-    if not np.isfinite(value):
-        raise ValueError(f"{name} must be finite.")
-    if (value < 0 and not allow_negative) or (value == 0 and not allow_zero):
-        raise ValueError(f"{name} must be {'non-negative' if allow_zero else 'positive'}.")
+from validation import check_number, check_optional_number, check_signal
 
 
 def apply_output_stage(
@@ -62,37 +54,28 @@ def apply_output_stage(
     # 1. Input validation
 
     # 1.1 Samples and unit
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-    if not np.issubdtype(samples.dtype, np.number) or np.iscomplexobj(samples):
-        raise TypeError("Samples must contain real numeric values.")
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples must be finite.")
+    check_signal(samples, "Samples", "real", require_finite=True)
     if unit != "V":
         raise ValueError('Output stage input must be a voltage (unit "V").')
 
     # 1.2 Active stage
     if not isinstance(buffer_enabled, (bool, np.bool_)):
         raise TypeError("Buffer enabled must be True or False.")
-    if voltage_gain is not None:
-        _check_number("Voltage gain", voltage_gain, allow_zero=False, allow_negative=True)
+    check_optional_number("Voltage gain", voltage_gain, "non-zero")
     active = bool(buffer_enabled) or voltage_gain is not None
     if (voltage_min is None) != (voltage_max is None):
         raise ValueError("Voltage limits are set together (both or None).")
     if voltage_min is not None:
         if not active:
             raise ValueError("Voltage limits need an active stage (buffer or gain).")
-        _check_number("Voltage min", voltage_min, allow_zero=True, allow_negative=True)
-        _check_number("Voltage max", voltage_max, allow_zero=True, allow_negative=True)
+        check_number("Voltage min", voltage_min, "any")
+        check_number("Voltage max", voltage_max, "any")
         if voltage_min >= voltage_max:
             raise ValueError("Voltage min must be below voltage max.")
 
     # 1.3 Impedances
-    _check_number("Output impedance", output_impedance, allow_zero=True, allow_negative=False)
-    if load_impedance is not None:
-        _check_number("Load impedance", load_impedance, allow_zero=False, allow_negative=False)
+    check_number("Output impedance", output_impedance, "non-negative")
+    check_optional_number("Load impedance", load_impedance, "positive")
 
     # 2. Active stage: gain and clipping at the output swing
     gain = 1.0 if voltage_gain is None else float(voltage_gain)

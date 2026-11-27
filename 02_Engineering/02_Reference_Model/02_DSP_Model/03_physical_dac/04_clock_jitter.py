@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_number, check_signal
+
 
 def add_clock_jitter(
     samples: np.ndarray,
@@ -38,14 +40,7 @@ def add_clock_jitter(
     """
 
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-
-    if np.iscomplexobj(samples):
-        raise TypeError("Samples must be real DAC output samples.")
+    check_signal(samples, "Samples", "real", require_finite=False)
 
     for jitter in (clock_jitter_rms, dac_jitter_rms):
         if jitter is not None and (not np.isfinite(jitter) or jitter < 0):
@@ -55,8 +50,7 @@ def add_clock_jitter(
     if clock_jitter_rms is None and dac_jitter_rms is None:
         return samples.copy()
 
-    if not np.isfinite(sampling_rate) or sampling_rate <= 0:
-        raise ValueError("Sampling rate must be positive and finite.")
+    check_number("Sampling rate", sampling_rate, "positive")
 
     # 3. Total RMS jitter (independent sources add in power)
     jitter_rms = np.sqrt((clock_jitter_rms or 0.0) ** 2 + (dac_jitter_rms or 0.0) ** 2)

@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_below_nyquist, check_number, check_signal
+
 
 def modulate_to_if(
     samples: np.ndarray,
@@ -31,25 +33,11 @@ def modulate_to_if(
     """
 
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
+    check_signal(samples, "Samples", "complex", require_finite=True)
 
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
+    check_number("Sampling rate", sampling_rate, "positive")
 
-    if not np.issubdtype(samples.dtype, np.complexfloating):
-        raise TypeError("Samples must contain complex values.")
-
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples must contain finite values.")
-
-    if not np.isfinite(sampling_rate) or sampling_rate <= 0:
-        raise ValueError("Sampling rate must be positive and finite.")
-
-    if not np.isfinite(intermediate_frequency) or not (
-        0 < intermediate_frequency < sampling_rate / 2
-    ):
-        raise ValueError("Intermediate frequency must be between 0 and Nyquist frequency.")
+    check_below_nyquist("Intermediate frequency", intermediate_frequency, sampling_rate)
 
     # 2. Generate sample indices
     n = np.arange(len(samples))

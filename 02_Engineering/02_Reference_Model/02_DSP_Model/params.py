@@ -147,3 +147,18 @@ ANALOG_TEMPERATURE_K = 290.0                 # Resistor temperature, K (standard
 SPECTRUM_RBW_HZ = 10e3             # Spectrum analyzer resolution bandwidth, Hz
 VSA_RRC_ROLLOFF = RRC_ROLLOFF      # VSA measurement filter = transmit RRC
 VSA_RRC_SPAN = RRC_SPAN            # Symbols
+
+# 05-03 RF metrics (LTE-style definitions, rescaled to our channel)
+RF_CHANNEL_BW_HZ = (1 + RRC_ROLLOFF) * SYMBOL_RATE   # Occupied bandwidth = ACLR measurement bandwidth, Hz
+RF_CHANNEL_SPACING_HZ = RF_CHANNEL_BW_HZ / 0.9      # LTE: 18 MHz measured in a 20 MHz raster; ASSUMPTION
+RF_HARMONIC_ORDERS = [2, 3]                          # Harmonics of fc reported in dBc
+RF_SPURIOUS_START_HZ = 1e6                           # Spur search starts above DC (offset); ASSUMPTION
+ACLR_TARGET_DB = 45.0                                # LTE E-UTRA ACLR limit, adopted design target
+
+# 05-04 Oscilloscope (typical 8-bit lab scope; ASSUMPTION until the lab scope is known)
+SCOPE_BANDWIDTH_HZ = 200e6          # -3 dB bandwidth, Hz (must be < Fs_a / 2 of the grid); None = no scope
+SCOPE_SAMPLE_RATE = 800e6           # Sa/s, Fs_a must be an integer multiple
+SCOPE_VERTICAL_RANGE_V = 0.8        # 8 div * 100 mV/div, V
+SCOPE_ADC_BITS = 8                  # Vertical resolution, bits
+SCOPE_NOISE_RMS_V = 1e-3            # Front-end noise at 100 mV/div, V RMS
+SCOPE_RECORD_LENGTH = 100_000       # Points; None = whole signal

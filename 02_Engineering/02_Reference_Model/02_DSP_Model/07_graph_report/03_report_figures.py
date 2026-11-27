@@ -18,6 +18,8 @@ import params
 
 _instruments = import_module("05_measurement_instruments")
 compute_psd = _instruments.compute_psd
+compute_aclr = _instruments.compute_aclr
+compute_waveform_metrics = _instruments.compute_waveform_metrics
 compute_spectrum = _instruments.compute_spectrum
 qam16_gray_demapping = import_module("01_ideal_reference").qam16_gray_demapping
 
@@ -792,33 +794,66 @@ def page_analog_noise(d, page):
 
 def page_tx_channel(d, page):
     f, psd = d["meas"]["frequencies"] / 1e6, d["meas"]["psd_dbfs_hz"]
-    fc, hb = d["fc"] / 1e6, d["half_band"] / 1e6
-    channel = _band_power_dbfs(f, psd, fc - hb, fc + hb)
-    lower = _band_power_dbfs(f, psd, fc - 3 * hb, fc - hb) - channel
-    upper = _band_power_dbfs(f, psd, fc + hb, fc + 3 * hb) - channel
+    rf = d["meas"]["rf"]
+    fc, bw, spacing = d["fc"] / 1e6, params.RF_CHANNEL_BW_HZ / 1e6, params.RF_CHANNEL_SPACING_HZ / 1e6
     f_i, psd_i = _psd(d["ideal_held"], d["fs_a"], d)
-    ideal_channel = _band_power_dbfs(f_i, psd_i, fc - hb, fc + hb)
-    ideal_acpr = max(_band_power_dbfs(f_i, psd_i, fc - 3 * hb, fc - hb),
-                     _band_power_dbfs(f_i, psd_i, fc + hb, fc + 3 * hb)) - ideal_channel
-    fig, ax = page("05-1", "Transmitter output: channel and adjacent channels", {
-        "Channel power": f"{channel:.2f} dBFS",
-        "ACPR lower": f"{lower:.1f} dBc",
-        "ACPR upper": f"{upper:.1f} dBc",
-        "ACPR ideal DAC": f"{ideal_acpr:.1f} dBc (worse side)",
-        "Channel BW": f"{2 * hb:.3f} MHz",
-        "Target (LTE-based)": "ACLR 45 dB",
-    }, "What the spectrum analyzer shows at the transmitter output around fc. Shaded: the "
-       "channel and the two adjacent channels of the same bandwidth. ACPR = adjacent channel "
-       "power relative to the channel power (preliminary; the RF metrics block 05-03 will "
-       "measure ACLR per the rescaled LTE definition). Black: ideal DAC for comparison; when both ACPR values are equal, the "
-       "adjacent-channel level is set by the RRC filter (span), not by the hardware.")
+    ideal = compute_aclr(f_i * 1e6, psd_i, d["fc"], params.RF_CHANNEL_BW_HZ, params.RF_CHANNEL_SPACING_HZ)
+    values = {"Channel power": f"{rf['channel_power_dbfs']:.2f} dBFS"}
+    if rf["channel_power_dbm"] is not None:
+        values["Channel power "] = f"{rf['channel_power_dbm']:.2f} dBm"
+    values.update({
+        "ACLR lower / upper": f"{rf['aclr_lower']:.1f} / {rf['aclr_upper']:.1f} dB",
+        "ACLR ideal DAC": f"{min(ideal['aclr_lower'], ideal['aclr_upper']):.1f} dB",
+        "Channel BW / spacing": f"{bw:.3f} / {spacing:.3f} MHz",
+        "Target (LTE)": f"ACLR >= {params.ACLR_TARGET_DB:g} dB",
+    })
+    fig, ax = page("05-1", "Transmitter output: channel power and ACLR (05-03)", values,
+                   "What the spectrum analyzer shows around fc. Shaded: the channel and the two "
+                   "adjacent channels (LTE definition rescaled: measurement bandwidth = occupied "
+                   "bandwidth (1 + rolloff) Rs, spacing = bandwidth / 0.9 as 18 MHz in a 20 MHz "
+                   "raster). ACLR = channel power minus adjacent channel power. Black: ideal DAC; "
+                   "when both ACLR values are equal, the leakage is set by the RRC filter span, "
+                   "not by the hardware.")
     ax.plot(f, psd, color=TX, label="transmitter output")
     ax.plot(f_i, psd_i, color=IDEAL, linewidth=0.6, label="ideal DAC")
     ax.legend(loc="upper right")
-    for offset in (-2 * hb, 0, 2 * hb):
-        ax.axvspan(fc + offset - hb, fc + offset + hb, color=GRID, alpha=0.15)
-    ax.set_xlim(fc - 5 * hb, fc + 5 * hb)
+    for offset in (-spacing, 0, spacing):
+        ax.axvspan(fc + offset - bw / 2, fc + offset + bw / 2, color=GRID, alpha=0.15)
+    ax.set_xlim(fc - 4 * spacing, fc + 4 * spacing)
     _psd_axes(ax, "PSD around fc", np.max(psd) - 100, np.max(psd) + 10)
+    return fig
+
+
+def page_rf_spurious(d, page):
+    rf, fs_a = d["meas"]["rf"], d["fs_a"]
+    f = d["meas"]["frequencies"] / 1e6
+    in_dbm = rf["psd_dbm_hz"] is not None
+    psd = rf["psd_dbm_hz"] if in_dbm else d["meas"]["psd_dbfs_hz"]
+    unit = "dBm/Hz" if in_dbm else "dBFS/Hz"
+    spur = rf["spurious"]
+    values = {f"HD{k}": "above span" if v is None else f"{v:.1f} dBc" for k, v in rf["harmonics"].items()}
+    values.update({
+        "Worst spurious": f"{spur['worst_dbc']:.1f} dBc",
+        "  at": f"{spur['frequency'] / 1e6:.2f} MHz",
+        "SFDR": f"{spur['sfdr_db']:.1f} dB",
+        "Search": f"{params.RF_SPURIOUS_START_HZ / 1e6:g} MHz ... Fs_a/2",
+    })
+    fig, ax = page("05-4", "RF metrics: harmonics and spurious emissions over the full span", values,
+                   f"Spectrum on the load in {unit} (0 dBFS = full-scale sine on the load). "
+                   "Harmonics: power in k fc +- k BW/2 relative to the channel (a k-th harmonic of a "
+                   "modulated signal is k times wider). Spurious: a window of one channel bandwidth "
+                   "slides over the span outside fc +- 2.5 BW (out-of-band domain) and above DC; "
+                   "the strongest window gives the worst spur and SFDR. Dashed: harmonic positions; "
+                   "dotted: worst spur.")
+    ax.plot(f, psd, color=TX, label="transmitter output")
+    ax.legend(loc="upper right")
+    fc = d["fc"] / 1e6
+    for k in rf["harmonics"]:
+        ax.axvline(k * fc, color=IDEAL, linestyle="--", linewidth=0.6)
+    ax.axvline(spur["frequency"] / 1e6, color=OUTPUT, linestyle=":", linewidth=1.0)
+    ax.set_xlim(0, fs_a / 2e6)
+    _psd_axes(ax, f"PSD on the load 0 ... Fs_a/2 ({unit})", np.max(psd) - 140, np.max(psd) + 10)
+    ax.set_ylabel(f"PSD ({unit})")
     return fig
 
 
@@ -869,11 +904,47 @@ def page_vsa_error(d, page):
     return fig
 
 
+def page_oscilloscope(d, page):
+    scope = d["meas"]["scope"]
+    a = d["analog"]
+    m = scope["metrics"]
+    step = int(round(d["fs_a"] / scope["sampling_rate"]))
+    n = _window(d, 200)
+    k = np.arange(n[0] * d["m"], (n[-1] + 1) * d["m"])
+    k_scope = k[::step] // step
+    k_scope = k_scope[k_scope < scope["voltage"].size]
+    true = a["output"][:scope["voltage"].size * step:step]
+    true_m = compute_waveform_metrics(true)
+    fig, ax = page("05-5", "Oscilloscope: load voltage as the lab scope shows it", {
+        "Bandwidth / rate": f"{params.SCOPE_BANDWIDTH_HZ / 1e6:g} MHz / {scope['sampling_rate'] / 1e6:g} MSa/s",
+        "Range / ADC": f"{params.SCOPE_VERTICAL_RANGE_V * 1e3:g} mV / {params.SCOPE_ADC_BITS} bit",
+        "LSB": f"{scope['lsb'] * 1e3:.2f} mV",
+        "Vpp scope / true": f"{m['vpp'] * 1e3:.1f} / {true_m['vpp'] * 1e3:.1f} mV",
+        "Vrms scope / true": f"{m['vrms'] * 1e3:.2f} / {true_m['vrms'] * 1e3:.2f} mV",
+        "Crest factor": f"{m['crest_factor_db']:.1f} dB",
+        "Overrange samples": f"{scope['clipped_samples']}",
+    }, "Black: true voltage on the load (04 output). Green: what the oscilloscope records: "
+       "4th-order Bessel front end at the scope bandwidth, front-end noise, sampling at the "
+       "scope rate and an 8-bit ADC over the screen range (8 div x V/div). Vpp and Vrms are the "
+       "scope's automatic measurements; the crest factor is the PAPR of the 16-QAM signal "
+       "and sets how much screen range (and DAC back-off) is needed.")
+    t_true = k / d["fs_a"] * 1e6
+    t_scope = k_scope / scope["sampling_rate"] * 1e6
+    ax.plot(t_true, a["output"][k], color=IDEAL, linewidth=0.6, label="true load voltage")
+    ax.step(t_scope, scope["voltage"][k_scope], where="post", color=TX, linewidth=1.0,
+            label="oscilloscope record")
+    _legend_on_top(ax)
+    ax.set_xlabel("Time (us)")
+    ax.set_ylabel("Voltage (V)")
+    ax.set_title("Oscilloscope, 2 symbols")
+    return fig
+
+
 def page_evm_sweep(d, page):
     x, measured, theory = d["sweep_x"], d["sweep_measured"], d["sweep_theory"]
     limit = 12.5
     crossing = np.interp(np.log10(limit), np.log10(measured), x) if measured[-1] > limit else None
-    fig, ax = page("05-4", "EVM versus DAC noise spectral density", {
+    fig, ax = page("05-6", "EVM versus DAC noise spectral density", {
         "EVM floor": f"{measured[0]:.2f} %",
         "NSD at 12.5 % EVM": "not reached" if crossing is None else f"{crossing:.1f} dBFS/Hz",
         "Current NSD": f"{params.DAC_NSD_DBFS_HZ} dBFS/Hz",
@@ -920,5 +991,7 @@ PAGES = [
     ("05-1_tx_channel_spectrum", page_tx_channel),
     ("05-2_vsa_constellation", page_vsa_constellation),
     ("05-3_vsa_error_vector", page_vsa_error),
-    ("05-4_evm_vs_nsd", page_evm_sweep),
+    ("05-4_rf_harmonics_spurious", page_rf_spurious),
+    ("05-5_oscilloscope", page_oscilloscope),
+    ("05-6_evm_vs_nsd", page_evm_sweep),
 ]

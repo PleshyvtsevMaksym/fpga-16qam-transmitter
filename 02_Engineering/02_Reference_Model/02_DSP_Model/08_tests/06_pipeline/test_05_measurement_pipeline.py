@@ -14,10 +14,14 @@ run_measurement_pipeline = _pipeline.run_measurement_pipeline
 apply_zero_order_hold = import_module("03_physical_dac").apply_zero_order_hold
 
 
+SCOPE_OFF = (None, 800e6, 0.8, 8, 1e-3, None, 1)
+
+
 def measure(samples, reference, fs):
     return run_measurement_pipeline(samples, reference, fs, params.IF_FREQUENCY,
                                     params.SYMBOL_RATE, params.RRC_ROLLOFF, params.RRC_SPAN,
-                                    params.SPECTRUM_RBW_HZ, 0.4)
+                                    params.SPECTRUM_RBW_HZ, 0.4, params.RF_CHANNEL_BW_HZ,
+                                    params.RF_CHANNEL_SPACING_HZ, [2, 3], 1e6, 50.0, *SCOPE_OFF)
 
 
 class TestMeasurementPipeline(unittest.TestCase):
@@ -30,7 +34,7 @@ class TestMeasurementPipeline(unittest.TestCase):
 
     def test_keys_and_shapes(self):
         m = self.at_fs
-        self.assertEqual(set(m), {"frequencies", "psd_dbfs_hz", "symbols", "sync", "evm_percent"})
+        self.assertEqual(set(m), {"frequencies", "psd_dbfs_hz", "symbols", "sync", "evm_percent", "rf", "scope"})
         self.assertEqual(len(m["frequencies"]), len(m["psd_dbfs_hz"]))
         self.assertEqual(m["symbols"].shape, self.ref.shape)
         self.assertAlmostEqual(m["frequencies"][-1], params.SAMPLE_RATE / 2)
@@ -53,6 +57,41 @@ class TestMeasurementPipeline(unittest.TestCase):
         f, psd = self.at_fs["frequencies"], self.at_fs["psd_dbfs_hz"]
         self.assertLess(abs(f[np.argmax(psd)] - params.IF_FREQUENCY),
                         (1 + params.RRC_ROLLOFF) * params.SYMBOL_RATE / 2)
+
+    def test_rf_metrics_of_ideal_signal(self):
+        rf = self.at_fs["rf"]
+        # Ideal RRC signal: ACLR limited only by the RRC span, symmetric
+        self.assertGreater(rf["aclr_lower"], 30)
+        self.assertAlmostEqual(rf["aclr_lower"], rf["aclr_upper"], delta=1.5)
+        # dBm = dBFS + 10 log10(0.4^2 / (2 * 50) / 1 mW)
+        self.assertAlmostEqual(rf["channel_power_dbm"] - rf["channel_power_dbfs"],
+                               10 * np.log10(0.4 ** 2 / 100 / 1e-3), places=9)
+        np.testing.assert_allclose(rf["psd_dbm_hz"] - self.at_fs["psd_dbfs_hz"],
+                                   10 * np.log10(0.4 ** 2 / 100 / 1e-3))
+        self.assertEqual(set(rf["harmonics"]), {2, 3})
+        self.assertGreater(rf["spurious"]["sfdr_db"], 30)
+
+    def test_no_load_gives_no_dbm(self):
+        r = run_measurement_pipeline(self.r["if_samples"], self.ref, params.SAMPLE_RATE,
+                                     params.IF_FREQUENCY, params.SYMBOL_RATE, params.RRC_ROLLOFF,
+                                     params.RRC_SPAN, params.SPECTRUM_RBW_HZ, 0.4,
+                                     params.RF_CHANNEL_BW_HZ, params.RF_CHANNEL_SPACING_HZ,
+                                     [2, 3], 1e6, None, *SCOPE_OFF)
+        self.assertIsNone(r["rf"]["channel_power_dbm"])
+        self.assertIsNone(r["rf"]["psd_dbm_hz"])
+
+    def test_scope_on_analog_grid(self):
+        held = apply_zero_order_hold(self.r["if_samples"], 8)
+        r = run_measurement_pipeline(held, self.ref, 8 * params.SAMPLE_RATE, params.IF_FREQUENCY,
+                                     params.SYMBOL_RATE, params.RRC_ROLLOFF, params.RRC_SPAN,
+                                     params.SPECTRUM_RBW_HZ, 0.4, params.RF_CHANNEL_BW_HZ,
+                                     params.RF_CHANNEL_SPACING_HZ, [2, 3], 1e6, 50.0,
+                                     200e6, 400e6, 0.8, 8, 0.0, 5000, 1)
+        scope = r["scope"]
+        self.assertEqual(scope["voltage"].size, 5000)
+        self.assertEqual(scope["sampling_rate"], 400e6)
+        self.assertAlmostEqual(scope["metrics"]["vrms"], np.std(held[:10000:2]), delta=0.01)
+        self.assertIsNone(self.at_fs["scope"])
 
     def test_non_integer_samples_per_symbol(self):
         with self.assertRaises(ValueError):

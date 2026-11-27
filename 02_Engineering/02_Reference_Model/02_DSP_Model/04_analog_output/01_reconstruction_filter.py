@@ -3,6 +3,8 @@
 import numpy as np
 from scipy import signal
 
+from validation import check_integer, check_number, check_optional_number, check_signal
+
 FILTER_TYPES = ("butter", "bessel", "cheby1", "ellip")
 
 
@@ -52,14 +54,7 @@ def apply_reconstruction_filter(
     # 1. Input validation
 
     # 1.1 Samples
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-    if not np.issubdtype(samples.dtype, np.number) or np.iscomplexobj(samples):
-        raise TypeError("Samples must contain real numeric values.")
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples must contain finite values.")
+    check_signal(samples, "Samples", "real", require_finite=True)
 
     # 1.2 Physical unit: the filter works on a voltage
     if unit == "A":
@@ -69,29 +64,19 @@ def apply_reconstruction_filter(
         raise ValueError('Unit must be "V".')
 
     # 1.3 Sampling rate and cutoff frequency
-    for name, value in (("Sampling rate", sampling_rate), ("Cutoff frequency", cutoff_frequency)):
-        if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
-            raise TypeError(f"{name} must be numeric.")
-        if not np.isfinite(value) or value <= 0:
-            raise ValueError(f"{name} must be positive and finite.")
+    check_number("Sampling rate", sampling_rate, "positive")
+    check_number("Cutoff frequency", cutoff_frequency, "positive")
     if cutoff_frequency >= sampling_rate / 2:
         raise ValueError("Cutoff frequency must be below the Nyquist frequency.")
 
     # 1.4 Filter type and order
     if filter_type not in FILTER_TYPES:
         raise ValueError(f"Filter type must be one of {FILTER_TYPES}.")
-    if isinstance(order, (bool, np.bool_)) or not isinstance(order, (int, np.integer)) or order < 1:
-        raise ValueError("Filter order must be a positive integer.")
+    check_integer("Filter order", order, 1)
 
     # 1.5 Ripple and attenuation values
-    for name, value in (("Passband ripple", passband_ripple_db),
-                        ("Stopband attenuation", stopband_attenuation_db)):
-        if value is None:
-            continue
-        if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
-            raise TypeError(f"{name} must be numeric or None.")
-        if not np.isfinite(value) or value <= 0:
-            raise ValueError(f"{name} must be positive and finite.")
+    check_optional_number("Passband ripple", passband_ripple_db, "positive")
+    check_optional_number("Stopband attenuation", stopband_attenuation_db, "positive")
 
     # 1.6 Parameters each filter type needs
     if filter_type in ("butter", "bessel"):

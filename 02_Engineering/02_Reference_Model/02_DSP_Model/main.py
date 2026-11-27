@@ -152,6 +152,8 @@ def main():
 
     fpga_label = "fixed-point FPGA" if USE_FIXED_POINT_FPGA else "ideal FPGA"
     print(f"EVM at the transmitter output: {evm:.2f} % ({fpga_label}, {hardware_label()})")
+    print_rf_report(measurement["rf"])
+    print_scope_report(measurement["scope"])
     # VSA gain/delay relative to the ideal signal on the same analog grid
     ideal_sync = measure(apply_zero_order_hold(ideal_if, params.ANALOG_OVERSAMPLING),
                          results, dac["analog_sampling_rate"], full_scale)["sync"]
@@ -262,6 +264,33 @@ def print_electrical_report(electrical, analog):
           f"{analog['noise_rms'] * 1e6:.1f} uV RMS over Fs_a/2")
 
 
+def print_rf_report(rf):
+    """Terminal lines for 05-03: channel power, ACLR, harmonics, worst spur."""
+
+    power = f"{rf['channel_power_dbfs']:.2f} dBFS"
+    if rf["channel_power_dbm"] is not None:
+        power += f" = {rf['channel_power_dbm']:.2f} dBm"
+    print(f"{'Channel power (05-03)':<28}: {power}")
+    print(f"{'ACLR lower / upper':<28}: {rf['aclr_lower']:.1f} / {rf['aclr_upper']:.1f} dB "
+          f"(target {params.ACLR_TARGET_DB:g} dB)")
+    harmonics = ", ".join(f"HD{k} {'-' if v is None else f'{v:.1f}'}" for k, v in rf["harmonics"].items())
+    print(f"{'Harmonics':<28}: {harmonics} dBc")
+    spur = rf["spurious"]
+    print(f"{'Worst spurious / SFDR':<28}: {spur['worst_dbc']:.1f} dBc at "
+          f"{spur['frequency'] / 1e6:.2f} MHz, SFDR {spur['sfdr_db']:.1f} dB")
+
+
+def print_scope_report(scope):
+    """Terminal line for 05-04: what the oscilloscope shows."""
+
+    if scope is None:
+        return
+    m = scope["metrics"]
+    print(f"{'Oscilloscope (05-04)':<28}: Vpp {m['vpp'] * 1e3:.1f} mV, Vrms {m['vrms'] * 1e3:.2f} mV, "
+          f"crest factor {m['crest_factor_db']:.1f} dB, LSB {scope['lsb'] * 1e3:.2f} mV, "
+          f"overrange {scope['clipped_samples']}")
+
+
 def output_label():
     """03-08 configuration in one line, e.g. "current differential, 20 mA, I/V 25 ohm"."""
 
@@ -329,6 +358,18 @@ def measure(tx_samples, results, sampling_rate, full_scale):
         params.VSA_RRC_SPAN,
         params.SPECTRUM_RBW_HZ,
         full_scale,
+        params.RF_CHANNEL_BW_HZ,
+        params.RF_CHANNEL_SPACING_HZ,
+        params.RF_HARMONIC_ORDERS,
+        params.RF_SPURIOUS_START_HZ,
+        params.LOAD_IMPEDANCE_OHM,
+        params.SCOPE_BANDWIDTH_HZ,
+        params.SCOPE_SAMPLE_RATE,
+        params.SCOPE_VERTICAL_RANGE_V,
+        params.SCOPE_ADC_BITS,
+        params.SCOPE_NOISE_RMS_V,
+        params.SCOPE_RECORD_LENGTH,
+        None if params.NOISE_SEED is None else params.NOISE_SEED + 200,
     )
 
 
