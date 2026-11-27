@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_number
+
 
 def normalize_symbols(symbols: np.ndarray, average_energy: float) -> np.ndarray:
     """
@@ -33,8 +35,7 @@ def normalize_symbols(symbols: np.ndarray, average_energy: float) -> np.ndarray:
     if symbols.size == 0:
         raise ValueError("Input symbols cannot be empty.")
 
-    if not np.isfinite(average_energy) or average_energy <= 0:
-        raise ValueError("Average energy must be positive and finite.")
+    check_number("Average energy", average_energy, "positive")
 
     # 2. Scale amplitudes by 1 / sqrt(Es)
     return symbols / np.sqrt(average_energy)

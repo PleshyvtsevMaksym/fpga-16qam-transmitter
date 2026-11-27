@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_number, check_signal
+
 
 def add_clock_phase_noise(
     samples: np.ndarray,
@@ -38,14 +40,7 @@ def add_clock_phase_noise(
     """
 
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-
-    if np.iscomplexobj(samples):
-        raise TypeError("Samples must be real DAC output samples.")
+    check_signal(samples, "Samples", "real", require_finite=False)
 
     # 2. Ideal clock bypass
     if offset_frequencies is None or phase_noise_dbc_hz is None:
@@ -66,8 +61,7 @@ def add_clock_phase_noise(
     if not np.all(np.isfinite(phase_noise_dbc_hz)):
         raise ValueError("Phase noise values must be finite (dBc/Hz).")
 
-    if not np.isfinite(sampling_rate) or sampling_rate <= 0:
-        raise ValueError("Sampling rate must be positive and finite.")
+    check_number("Sampling rate", sampling_rate, "positive")
 
     # 3. White Gaussian noise and its spectrum
     rng = np.random.default_rng(seed)

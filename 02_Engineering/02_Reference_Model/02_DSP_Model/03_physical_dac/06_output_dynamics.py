@@ -2,15 +2,7 @@
 
 import numpy as np
 
-
-def _check_real_1d(samples: np.ndarray) -> None:
-    """Raise if samples are not a non-empty real 1D NumPy array."""
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-    if np.iscomplexobj(samples):
-        raise TypeError("Samples must be real DAC output samples.")
+from validation import check_integer, check_number, check_signal
 
 
 def apply_zero_order_hold(
@@ -37,9 +29,8 @@ def apply_zero_order_hold(
     """
 
     # 1. Input validation
-    _check_real_1d(samples)
-    if not isinstance(oversampling, (int, np.integer)) or oversampling < 1:
-        raise ValueError("Oversampling must be a positive integer.")
+    check_signal(samples, "Samples", "real", require_finite=False)
+    check_integer("Oversampling", oversampling, 1)
 
     # 2. Bypass: no analog grid
     if oversampling == 1:
@@ -93,7 +84,7 @@ def add_dac_glitches(
     """
 
     # 1. Input validation
-    _check_real_1d(analog_samples)
+    check_signal(analog_samples, "Analog samples", "real", require_finite=False)
     if glitch_impulse is not None and (not np.isfinite(glitch_impulse) or glitch_impulse <= 0):
         raise ValueError("Glitch impulse must be positive or None.")
 
@@ -101,18 +92,15 @@ def add_dac_glitches(
     if glitch_impulse is None:
         return analog_samples.copy()
 
-    if not isinstance(oversampling, (int, np.integer)) or oversampling < 1:
-        raise ValueError("Oversampling must be a positive integer.")
+    check_integer("Oversampling", oversampling, 1)
     if analog_samples.size % oversampling != 0:
         raise ValueError("Analog length must be a multiple of the oversampling.")
-    if not isinstance(num_bits, (int, np.integer)) or num_bits < 1:
-        raise ValueError("Number of bits must be a positive integer.")
+    check_integer("Number of bits", num_bits, 1)
     for name, value in (("Analog sampling rate", analog_sampling_rate),
                         ("Full scale", full_scale),
                         ("Glitch duration", glitch_duration),
                         ("Full-scale voltage", full_scale_voltage)):
-        if not np.isfinite(value) or value <= 0:
-            raise ValueError(f"{name} must be positive and finite.")
+        check_number(name, value, "positive")
 
     # 3. DAC levels (one per clock period) -> offset-binary codes
     dac_levels = analog_samples[::oversampling]
@@ -177,7 +165,7 @@ def apply_settling(
     """
 
     # 1. Input validation
-    _check_real_1d(analog_samples)
+    check_signal(analog_samples, "Analog samples", "real", require_finite=False)
     if settling_time is not None and (not np.isfinite(settling_time) or settling_time <= 0):
         raise ValueError("Settling time must be positive or None.")
 
@@ -185,8 +173,7 @@ def apply_settling(
     if settling_time is None:
         return analog_samples.copy()
 
-    if not np.isfinite(analog_sampling_rate) or analog_sampling_rate <= 0:
-        raise ValueError("Analog sampling rate must be positive and finite.")
+    check_number("Analog sampling rate", analog_sampling_rate, "positive")
     if not 0 < settling_accuracy < 1:
         raise ValueError("Settling accuracy must be between 0 and 1.")
 

@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_signal
+
 
 def apply_fir(samples: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
     """
@@ -31,24 +33,8 @@ def apply_fir(samples: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
 
     samples = np.asarray(samples)
     coefficients = np.asarray(coefficients)
-
-    if samples.ndim != 1 or coefficients.ndim != 1:
-        raise ValueError("Inputs must be 1D arrays.")
-
-    if samples.size == 0 or coefficients.size == 0:
-        raise ValueError("Inputs cannot be empty.")
-
-    if not (
-        np.issubdtype(samples.dtype, np.number)
-        and np.issubdtype(coefficients.dtype, np.number)
-    ):
-        raise TypeError("Inputs must contain numeric values.")
-
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples contain NaN or Inf.")
-
-    if not np.all(np.isfinite(coefficients)):
-        raise ValueError("Coefficients contain NaN or Inf.")
+    check_signal(samples, "Samples", "numeric", require_finite=True)
+    check_signal(coefficients, "Coefficients", "numeric", require_finite=True)
 
     # 2. FIR convolution
     convolution = np.convolve(samples, coefficients, mode="full")

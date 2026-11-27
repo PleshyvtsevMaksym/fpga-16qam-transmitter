@@ -1,8 +1,9 @@
 """02-02 NCO: numerically controlled oscillator (DDS) for the IF carrier."""
 
-import numbers
 
 import numpy as np
+
+from validation import check_below_nyquist, check_integer, check_number
 
 
 def generate_nco(
@@ -55,8 +56,7 @@ def generate_nco(
     for name, value in (("num_samples", num_samples), ("phase_bits", phase_bits),
                         ("lut_address_bits", lut_address_bits),
                         ("amplitude_bits", amplitude_bits)):
-        if not isinstance(value, numbers.Integral) or value < 1:
-            raise ValueError(f"{name} must be a positive integer.")
+        check_integer(name, value, 1)
 
     if lut_address_bits > phase_bits:
         raise ValueError("LUT address width cannot exceed the phase accumulator width.")
@@ -64,11 +64,9 @@ def generate_nco(
     if amplitude_bits < 2:
         raise ValueError("Amplitude width must be at least 2 bits.")
 
-    if not np.isfinite(sampling_rate) or sampling_rate <= 0:
-        raise ValueError("Sampling rate must be positive and finite.")
+    check_number("Sampling rate", sampling_rate, "positive")
 
-    if not np.isfinite(frequency) or not (0 < frequency < sampling_rate / 2):
-        raise ValueError("Frequency must be between 0 and Nyquist frequency.")
+    check_below_nyquist("Frequency", frequency, sampling_rate)
 
     # 2. Phase increment (tuning word) and the real output frequency
     phase_modulus = 1 << phase_bits

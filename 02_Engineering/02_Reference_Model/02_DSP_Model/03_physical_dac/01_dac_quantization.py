@@ -1,8 +1,9 @@
 """03-01 DAC quantization: ideal N-bit DAC with two's complement codes."""
 
-import numbers
 
 import numpy as np
+
+from validation import check_integer, check_number, check_signal
 
 
 def quantize_dac(
@@ -32,24 +33,12 @@ def quantize_dac(
         Quantized samples, same length and units.
     """
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-
-    if np.iscomplexobj(samples):
-        raise TypeError("Samples must be real IF samples.")
-
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples must contain finite values.")
+    check_signal(samples, "Samples", "real", require_finite=True)
 
     if num_bits is not None:
-        if not isinstance(num_bits, numbers.Integral) or num_bits <= 0:
-            raise ValueError("DAC resolution must be a positive integer.")
+        check_integer("DAC resolution", num_bits, 1)
 
-        if not np.isfinite(full_scale) or full_scale <= 0:
-            raise ValueError("Full scale must be a positive finite number.")
+        check_number("Full scale", full_scale, "positive")
 
     # 2. Ideal DAC bypass
     if num_bits is None:

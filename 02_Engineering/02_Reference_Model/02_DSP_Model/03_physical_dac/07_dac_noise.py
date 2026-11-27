@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_number, check_signal
+
 
 def add_dac_noise(
     samples: np.ndarray,
@@ -36,24 +38,15 @@ def add_dac_noise(
     """
 
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-
-    if np.iscomplexobj(samples):
-        raise TypeError("Samples must be real DAC output samples.")
+    check_signal(samples, "Samples", "real", require_finite=False)
 
     # 2. Noiseless DAC
     if nsd_dbfs_hz is None:
         return samples.copy()
 
-    if not np.isfinite(full_scale) or full_scale <= 0:
-        raise ValueError("Full scale must be a positive finite number.")
+    check_number("Full scale", full_scale, "positive")
 
-    if not np.isfinite(sampling_rate) or sampling_rate <= 0:
-        raise ValueError("Sampling rate must be positive and finite.")
+    check_number("Sampling rate", sampling_rate, "positive")
 
     # 3. Full-scale sine power (0 dBFS reference)
     p_full_scale = full_scale ** 2 / 2

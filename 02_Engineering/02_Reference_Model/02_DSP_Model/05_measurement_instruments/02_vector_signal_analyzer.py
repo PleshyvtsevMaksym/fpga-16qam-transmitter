@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_below_nyquist, check_number
+
 
 def _fft_convolve(x: np.ndarray, h: np.ndarray) -> np.ndarray:
     """Full linear convolution of x and h via FFT (same result as np.convolve)."""
@@ -73,13 +75,9 @@ def demodulate_if(
     if reference_symbols.ndim != 1 or reference_symbols.size == 0:
         raise ValueError("Reference symbols must be a non-empty 1D array.")
 
-    if not np.isfinite(sampling_rate) or sampling_rate <= 0:
-        raise ValueError("Sampling rate must be positive and finite.")
+    check_number("Sampling rate", sampling_rate, "positive")
 
-    if not np.isfinite(intermediate_frequency) or not (
-        0 < intermediate_frequency < sampling_rate / 2
-    ):
-        raise ValueError("Intermediate frequency must be between 0 and Nyquist frequency.")
+    check_below_nyquist("Intermediate frequency", intermediate_frequency, sampling_rate)
 
     if samples_per_symbol < 1:
         raise ValueError("Samples per symbol must be positive.")

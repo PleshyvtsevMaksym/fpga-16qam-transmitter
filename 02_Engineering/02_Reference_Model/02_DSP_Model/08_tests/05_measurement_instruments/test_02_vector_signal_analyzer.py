@@ -117,7 +117,7 @@ class TestFftConvolve(unittest.TestCase):
 class TestInstrumentStubs(unittest.TestCase):
 
     def test_stub_modules_import(self):
-        # 05-03 RF metrics and 05-04 oscilloscope are not written yet
+        # 05-03 RF metrics and 05-04 oscilloscope import as modules
         for name in ("05_measurement_instruments.03_rf_metrics",
                      "05_measurement_instruments.04_oscilloscope"):
             import_module(name)

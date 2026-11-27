@@ -2,15 +2,9 @@
 
 import numpy as np
 
+from validation import check_number, check_optional_number, check_signal
+
 BOLTZMANN = 1.380649e-23           # J/K
-
-
-def _check_number(name, value, allow_zero):
-    """Raise if value is not a finite real number >= 0 (or > 0)."""
-    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
-        raise TypeError(f"{name} must be numeric.")
-    if not np.isfinite(value) or value < 0 or (value == 0 and not allow_zero):
-        raise ValueError(f"{name} must be {'non-negative' if allow_zero else 'positive'} and finite.")
 
 
 def add_analog_noise(
@@ -66,30 +60,21 @@ def add_analog_noise(
     # 1. Input validation
 
     # 1.1 Samples and unit
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-    if not np.issubdtype(samples.dtype, np.number) or np.iscomplexobj(samples):
-        raise TypeError("Samples must contain real numeric values.")
-    if not np.all(np.isfinite(samples)):
-        raise ValueError("Samples must contain finite values.")
+    check_signal(samples, "Samples", "real", require_finite=True)
     if unit != "V":
         raise ValueError('Unit must be "V": analog noise is added to the load voltage.')
 
     # 1.2 Sampling rate and circuit values
-    _check_number("Sampling rate", sampling_rate, allow_zero=False)
-    _check_number("Source resistance", source_resistance, allow_zero=True)
-    _check_number("Noise gain", noise_gain, allow_zero=True)
-    _check_number("Temperature", temperature, allow_zero=True)
+    check_number("Sampling rate", sampling_rate, "positive")
+    check_number("Source resistance", source_resistance, "non-negative")
+    check_number("Noise gain", noise_gain, "non-negative")
+    check_number("Temperature", temperature, "non-negative")
 
     # 1.3 Noise densities (None = off)
-    if voltage_noise_density is not None:
-        _check_number("Voltage noise density", voltage_noise_density, allow_zero=True)
-    if current_noise_density is not None:
-        _check_number("Current noise density", current_noise_density, allow_zero=True)
-        if voltage_noise_density is None:
-            raise ValueError("Current noise density needs the voltage noise density (amplifier present).")
+    check_optional_number("Voltage noise density", voltage_noise_density, "non-negative")
+    check_optional_number("Current noise density", current_noise_density, "non-negative")
+    if current_noise_density is not None and voltage_noise_density is None:
+        raise ValueError("Current noise density needs the voltage noise density (amplifier present).")
 
     # 2. No amplifier noise -> clean copy
     if voltage_noise_density is None:

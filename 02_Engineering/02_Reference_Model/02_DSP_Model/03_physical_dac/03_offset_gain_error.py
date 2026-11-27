@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from validation import check_number, check_signal
+
 
 def apply_offset_gain_error(
     samples: np.ndarray,
@@ -33,14 +35,7 @@ def apply_offset_gain_error(
     """
 
     # 1. Input validation
-    if not isinstance(samples, np.ndarray):
-        raise TypeError("Samples must be a NumPy array.")
-
-    if samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D array.")
-
-    if np.iscomplexobj(samples):
-        raise TypeError("Samples must be real DAC output samples.")
+    check_signal(samples, "Samples", "real", require_finite=False)
 
     for error_pct in (offset_error_pct_fsr, gain_error_pct_fsr):
         if error_pct is not None and not np.isfinite(error_pct):
@@ -50,8 +45,7 @@ def apply_offset_gain_error(
     if offset_error_pct_fsr is None and gain_error_pct_fsr is None:
         return samples.copy()
 
-    if not np.isfinite(full_scale) or full_scale <= 0:
-        raise ValueError("Full scale must be a positive finite number.")
+    check_number("Full scale", full_scale, "positive")
 
     # 3. Full-scale range of the bipolar output
     fsr = 2 * full_scale
