@@ -18,7 +18,9 @@ OFF = dict(full_scale=1.0, dac_bits=None, dac_backoff_db=0.0, dac_hd2_dbc=None,
            clock_phase_noise_offsets_hz=None, clock_phase_noise_dbc_hz=None,
            analog_oversampling=4, dac_full_scale_voltage=0.5, dac_glitch_impulse_vs=None,
            dac_glitch_duration_s=2e-9, dac_settling_time_s=None, dac_settling_accuracy=1e-3,
-           dac_nsd_dbfs_hz=None, seed=1)
+           dac_nsd_dbfs_hz=None, dac_output_type="voltage", dac_output_full_scale_v=0.5,
+           dac_output_midscale_v=0.0, dac_current_mode=None, dac_full_scale_current_a=None,
+           dac_iv_transimpedance_ohm=None, dac_iv_bias_v=None, seed=1)
 
 ALL = {**OFF, "dac_bits": 12, "dac_hd2_dbc": -70.0, "dac_hd3_dbc": -75.0,
        "dac_offset_error_pct_fsr": 0.1, "dac_gain_error_pct_fsr": 1.0,
@@ -32,7 +34,7 @@ class TestPhysicalDacPipeline(unittest.TestCase):
     def test_keys_rates_and_lengths(self):
         r = run_physical_dac_pipeline(X, FS, **ALL)
         self.assertEqual(set(r), {"full_scale", "analog_sampling_rate", "quantized", "static",
-                                  "clocked", "held", "glitched", "output"})
+                                  "clocked", "held", "glitched", "output", "electrical"})
         self.assertEqual(r["analog_sampling_rate"], 4 * FS)
         for key in ("quantized", "static", "clocked"):
             self.assertEqual(len(r[key]), len(X), msg=key)
@@ -64,6 +66,18 @@ class TestPhysicalDacPipeline(unittest.TestCase):
         np.testing.assert_array_equal(r["glitched"], g)
         o = _dac.add_dac_noise(_dac.apply_settling(g, 4 * FS, 10e-9, 1e-3), -150.0, 1.0, 4 * FS, 2)
         np.testing.assert_array_equal(r["output"], o)
+
+    def test_electrical_output_is_scaled_final_output(self):
+        r = run_physical_dac_pipeline(X, FS, **ALL)
+        np.testing.assert_allclose(r["electrical"]["signal"], r["output"] / 1.0 * 0.5)
+        self.assertEqual(r["electrical"]["unit"], "V")
+        current = {**ALL, "dac_output_type": "current", "dac_output_full_scale_v": None,
+                   "dac_output_midscale_v": None, "dac_current_mode": "differential",
+                   "dac_full_scale_current_a": 20e-3, "dac_iv_transimpedance_ohm": 25.0,
+                   "dac_iv_bias_v": 0.0}
+        rc = run_physical_dac_pipeline(X, FS, **current)
+        np.testing.assert_allclose(rc["electrical"]["signal"], r["electrical"]["signal"])
+        np.testing.assert_allclose(rc["electrical"]["current_a"] + rc["electrical"]["current_b"], 20e-3)
 
     def test_full_scale_from_backoff_when_none(self):
         r = run_physical_dac_pipeline(X, FS, **{**OFF, "full_scale": None, "dac_backoff_db": 6.0})

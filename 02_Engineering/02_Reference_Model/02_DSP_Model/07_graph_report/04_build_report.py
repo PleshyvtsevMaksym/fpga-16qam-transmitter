@@ -39,22 +39,22 @@ def collect_data() -> dict:
     # 1. Model chain (same calls as main.py)
     r = run_ideal_reference_pipeline()
     fpga = run_bit_true_fpga_pipeline() if main.USE_FIXED_POINT_FPGA else r
-    dac, tx = main.run_hardware(fpga)
+    dac, analog = main.run_hardware(fpga)
     fs_a, full_scale = dac["analog_sampling_rate"], dac["full_scale"]
-    meas = main.measure(tx, r, fs_a, full_scale)
+    meas = main.measure(analog["output"], r, fs_a, analog["full_scale"])
 
-    # 2. Ideal signal on the same analog grid (reference for gain/phase/delay)
-    ideal_sync = main.measure(apply_zero_order_hold(r["if_samples"], params.ANALOG_OVERSAMPLING),
-                              r, fs_a, full_scale)["sync"]
-
-    # 3. Ideal DAC: the ideal IF held on the analog grid (no DAC errors)
+    # 2. Ideal DAC: the ideal IF held on the analog grid (no DAC errors),
+    #    also the reference for gain / phase / delay of the analyzer
     ideal_held = apply_zero_order_hold(r["if_samples"], params.ANALOG_OVERSAMPLING)
+    ideal_sync = main.measure(ideal_held, r, fs_a, full_scale)["sync"]
 
-    # 4. EVM sweep
+    # 3. EVM sweep
     measured, theory = main.evm_nsd_sweep(fpga, r)
 
     return {
-        "r": r, "fpga": fpga, "dac": dac, "tx": tx, "meas": meas, "ideal_sync": ideal_sync, "ideal_held": ideal_held,
+        "r": r, "fpga": fpga, "dac": dac, "analog": analog, "tx": analog["output"],
+        "tx_full_scale": analog["full_scale"], "meas": meas,
+        "ideal_sync": ideal_sync, "ideal_held": ideal_held,
         "sweep_x": main.EVM_NSD_SWEEP, "sweep_measured": measured, "sweep_theory": theory,
         "fs_a": fs_a, "m": params.ANALOG_OVERSAMPLING, "full_scale": full_scale,
         "rbw": params.SPECTRUM_RBW_HZ, "fc": params.IF_FREQUENCY,
@@ -86,6 +86,7 @@ def terminal_report(data: dict) -> str:
         sync, ideal = data["meas"]["sync"], data["ideal_sync"]
         print(f"EVM at the transmitter output: {data['meas']['evm_percent']:.2f} %")
         print(f"Hardware: {main.hardware_label()}")
+        main.print_electrical_report(data["dac"]["electrical"], data["analog"])
         print(f"Analyzer vs ideal: gain {sync['gain'] / ideal['gain']:.4f}, "
               f"phase {sync['phase_deg'] - ideal['phase_deg']:+.3f} deg")
     return output.getvalue()

@@ -17,8 +17,7 @@ def print_pipeline_report(results: dict) -> None:
     """
     Print the configuration and the size of every pipeline output.
 
-    [DONE] only means that the stage was executed. Mathematical
-    verification is done separately by the test suite (tests/test.py).
+    [DONE] only means the stage ran; the math is verified by 08_tests.
 
     Parameters
     ----------

@@ -32,10 +32,10 @@ modulate_to_if = _ideal.modulate_to_if
 
 def run_ideal_reference_pipeline():
     """
-    Run the ideal floating-point transmitter (01-01 ... 01-07) with the parameters in params.
+    Run the ideal floating-point transmitter (01-01 ... 01-07) with params.
 
-    Measurements such as the spectrum are not part of the chain; they are
-    computed from the returned signals with 05_measurement_instruments.
+    PRBS15 -> Gray 16-QAM -> normalize -> zero insertion -> RRC FIR -> IF.
+    Measurements are not part of the chain; 05 computes them from the result.
 
     Returns
     -------

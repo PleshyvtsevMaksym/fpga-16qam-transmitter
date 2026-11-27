@@ -14,25 +14,17 @@ def generate_nco(
     amplitude_bits: int
 ) -> tuple[np.ndarray, np.ndarray, float]:
     """
-    Generate integer cos/sin carrier samples like an FPGA DDS.
+    Generate integer cos/sin carrier samples like the Vivado DDS Compiler.
 
-    Structure of the Vivado DDS Compiler (phase accumulator + lookup table):
-
+    A P-bit phase accumulator steps by a fixed increment every clock:
         phase_increment = round(f / Fs * 2^P)
-        phase[n]        = (n * phase_increment) mod 2^P       (P-bit register)
-        address[n]      = phase[n] >> (P - A)                 (top A bits)
-        cos[n]          = round(cos(2*pi*address / 2^A) * (2^(B-1) - 1))
-        sin[n]          = round(sin(2*pi*address / 2^A) * (2^(B-1) - 1))
-
-    Effects of the finite widths:
-        - P sets the frequency resolution Fs / 2^P; the real frequency is
-          phase_increment * Fs / 2^P (returned).
-        - Dropping P - A phase bits (phase truncation) creates spurs.
-        - B bits of amplitude add quantization noise (~6 dB per bit).
-    Our carrier: f / Fs = 1/20 is not a power-of-two fraction, so a P-bit
-    DDS is slightly off frequency and has small phase truncation spurs.
-    The alternative is a 20-entry table read by a modulo-20 counter
-    (exact frequency, no spurs); not modelled yet.
+        phase[n]        = (n * phase_increment) mod 2^P
+    Its top A bits address a cos/sin table with B-bit amplitude:
+        address[n] = phase[n] >> (P - A)
+        cos[n]     = round(cos(2 pi address / 2^A) * (2^(B-1) - 1))
+    P sets the frequency step Fs / 2^P (real frequency is returned), the
+    dropped P - A phase bits create spurs, B adds about 6 dB SNR per bit.
+    For f / Fs = 1/20 the DDS is slightly off frequency with small spurs.
 
     Parameters
     ----------

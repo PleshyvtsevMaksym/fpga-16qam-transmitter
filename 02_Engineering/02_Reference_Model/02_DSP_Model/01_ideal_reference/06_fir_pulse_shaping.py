@@ -5,11 +5,12 @@ import numpy as np
 
 def apply_fir(samples: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
     """
-    Apply FIR filtering using full linear convolution and validate the output.
+    Filter samples with an FIR by full linear convolution.
 
-    y[n] = sum_k h[k] * x[n - k]. The "full" mode keeps the filter
-    start-up and ending transients, so the output length is
-    len(samples) + len(coefficients) - 1.
+    Every output is a weighted sum of the last input samples:
+        y[n] = sum_k h[k] * x[n - k]
+    "full" keeps the start-up and ending transients:
+        len(y) = len(x) + len(h) - 1
 
     Parameters
     ----------

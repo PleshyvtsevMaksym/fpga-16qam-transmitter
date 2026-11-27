@@ -30,7 +30,9 @@ def run_measurement_pipeline(
     reference_level: float
 ) -> dict:
     """
-    Measure a transmitter output like the laboratory instruments do.
+    Measure a transmitter output like the lab instruments do.
+
+    Spectrum analyzer PSD (05-01), then VSA demodulation and EVM (05-02).
 
     Parameters
     ----------

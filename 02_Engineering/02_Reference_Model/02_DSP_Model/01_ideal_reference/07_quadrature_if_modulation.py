@@ -9,11 +9,11 @@ def modulate_to_if(
     intermediate_frequency: float
 ) -> np.ndarray:
     """
-    Modulate complex baseband samples onto a real intermediate frequency.
+    Move complex baseband onto a real IF carrier.
 
-    x[n] = I[n] * cos(2*pi*fc*n/Fs) - Q[n] * sin(2*pi*fc*n/Fs),
-    with an absolute sample index n, so the carrier phase is continuous
-    over the whole signal.
+    I rides on the cosine, Q on the sine:
+        x[n] = I[n] * cos(2 pi fc n / Fs) - Q[n] * sin(2 pi fc n / Fs)
+    n counts over the whole signal, so the carrier phase is continuous.
 
     Parameters
     ----------

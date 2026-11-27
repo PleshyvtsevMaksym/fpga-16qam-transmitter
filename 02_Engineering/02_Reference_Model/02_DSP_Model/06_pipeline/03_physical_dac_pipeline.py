@@ -11,7 +11,8 @@ Physical order, every step takes datasheet values:
       -> 05 phase noise             oscillator L(f) mask
       -> 06 output dynamics         ZOH -> glitches -> settling (Fs_a = M * Fs)
       -> 07 DAC output noise        NSD in dBFS/Hz              (Fs_a)
-      = DAC output on the analog grid (goes to 04 analog output)
+      -> 08 analog output           model units -> V or A at the pins
+      = DAC electrical output on the analog grid (goes to 04 analog output)
 """
 
 from importlib import import_module
@@ -29,6 +30,7 @@ apply_zero_order_hold = _dac.apply_zero_order_hold
 add_dac_glitches = _dac.add_dac_glitches
 apply_settling = _dac.apply_settling
 add_dac_noise = _dac.add_dac_noise
+convert_dac_output = _dac.convert_dac_output
 
 
 def run_physical_dac_pipeline(
@@ -53,12 +55,21 @@ def run_physical_dac_pipeline(
     dac_settling_time_s: float | None,
     dac_settling_accuracy: float,
     dac_nsd_dbfs_hz: float | None,
+    dac_output_type: str,
+    dac_output_full_scale_v: float | None,
+    dac_output_midscale_v: float | None,
+    dac_current_mode: str | None,
+    dac_full_scale_current_a: float | None,
+    dac_iv_transimpedance_ohm: float | None,
+    dac_iv_bias_v: float | None,
     seed: int | None
 ) -> dict:
     """
-    Turn FPGA output samples into the analog output of a real DAC.
+    Turn FPGA output samples into the output of a real DAC.
 
-    Every impairment set to None is switched off.
+    Adds the DAC errors in hardware order (quantization, HD2/HD3, offset/gain,
+    jitter, phase noise, ZOH/glitches/settling at Fs_a = M * Fs, noise), then
+    converts to volts or amps at the pins (03-08). None switches an error off.
 
     Parameters
     ----------
@@ -88,6 +99,12 @@ def run_physical_dac_pipeline(
         Settling time in s (None = off) and its accuracy fraction.
     dac_nsd_dbfs_hz : float or None
         DAC noise spectral density in dBFS/Hz.
+    dac_output_type, dac_output_full_scale_v, dac_output_midscale_v : str, float or None
+        03-08 output type ("voltage"/"current"); voltage DAC full scale and mid-scale, V.
+    dac_current_mode, dac_full_scale_current_a : str or None, float or None
+        03-08 current DAC mode and full-scale current, A.
+    dac_iv_transimpedance_ohm, dac_iv_bias_v : float or None
+        03-08 I/V conversion gain (ohm) and DC bias (V); None = output stays a current.
     seed : int or None
         Base random seed (each random effect gets seed + k).
 
@@ -95,8 +112,9 @@ def run_physical_dac_pipeline(
     -------
     dict
         Signal after every step ("quantized", "static", "clocked" at Fs;
-        "held", "glitched", "output" at Fs_a), "analog_sampling_rate",
-        "full_scale".
+        "held", "glitched", "output" at Fs_a, in model units),
+        "electrical" (03-08 dict: "signal" in V or A, "unit", "full_scale",
+        "dc_level", pin currents), "analog_sampling_rate", "full_scale".
     """
 
     # 0. Separate random streams for the random effects
@@ -149,6 +167,13 @@ def run_physical_dac_pipeline(
         signal, dac_nsd_dbfs_hz, full_scale, analog_rate, effect_seed(1),
     )
 
+    # 6. Electrical output: volts or amperes at the DAC pins (pure scaling,
+    #    every impairment above is already in the signal)
+    electrical = convert_dac_output(
+        signal, full_scale, dac_output_type, dac_output_full_scale_v, dac_output_midscale_v,
+        dac_current_mode, dac_full_scale_current_a, dac_iv_transimpedance_ohm, dac_iv_bias_v,
+    )
+
     return {
         "full_scale": full_scale,
         "analog_sampling_rate": analog_rate,
@@ -157,5 +182,6 @@ def run_physical_dac_pipeline(
         "clocked": clocked,         # 04-05 clock, Fs
         "held": held,               # 06 ZOH, Fs_a
         "glitched": glitched,       # 06 glitches, Fs_a
-        "output": signal,           # 06 settling + 07 noise, Fs_a
+        "output": signal,           # 06 settling + 07 noise, Fs_a (model units)
+        "electrical": electrical,   # 08 V or A at the DAC pins, Fs_a
     }

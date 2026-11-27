@@ -11,9 +11,10 @@ def add_dac_noise(
     seed: int | None
 ) -> np.ndarray:
     """
-    Add the white output noise of the DAC given by its NSD in dBFS/Hz.
+    Add the white output noise of the DAC from its NSD in dBFS/Hz.
 
-    P_noise = (full_scale^2 / 2) * 10^(NSD / 10) * Fs / 2.
+    The NSD is relative to a full-scale sine and spread over 0 ... Fs/2:
+        P_noise = (full_scale^2 / 2) * 10^(NSD / 10) * Fs / 2
 
     Parameters
     ----------

@@ -56,7 +56,7 @@ class TestParameterBlock(unittest.TestCase):
         self.assertEqual(len(columns), 4)
         for column in columns:
             self.assertLessEqual(max(len(line) for line in column.splitlines()), 46)
-            self.assertLessEqual(len(column.splitlines()), 10)
+            self.assertLessEqual(len(column.splitlines()), 11)
 
     def test_key_values_present(self):
         text = "\n".join(context.parameter_columns())

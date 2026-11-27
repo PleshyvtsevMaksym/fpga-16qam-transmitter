@@ -11,10 +11,11 @@ def apply_dac_nonlinearity(
     test_level_dbfs: float
 ) -> np.ndarray:
     """
-    Apply the static DAC nonlinearity given by datasheet HD2 / HD3.
+    Apply the static DAC nonlinearity from datasheet HD2 / HD3.
 
-    Polynomial y = FS * (u + a2 u^2 + a3 u^3), u = x / FS, with a2 and a3
-    chosen so that a sine at the test level gives HD2 and HD3.
+    The transfer curve is bent by a small square and cube term:
+        y = FS * (u + a2 u^2 + a3 u^3),   u = x / FS
+    a2 and a3 are chosen so a sine at the test level gives exactly HD2 and HD3.
 
     Parameters
     ----------

@@ -11,11 +11,12 @@ def add_clock_jitter(
     seed: int | None
 ) -> np.ndarray:
     """
-    Add the error of white random jitter of the DAC clock edges.
+    Add the error caused by white random jitter of the DAC clock.
 
-    Every DAC step x[n] - x[n-1] happens dt_n too late or early,
-    dt_n ~ N(0, sigma_t), sigma_t = sqrt(clock^2 + dac^2):
-    e[n] = -(x[n] - x[n-1]) * dt_n * Fs.
+    Oscillator and DAC jitter add as RMS:
+        sigma_t = sqrt(clock^2 + dac^2),   dt_n ~ N(0, sigma_t)
+    Every DAC step comes dt_n too early or late, which gives the error:
+        e[n] = -(x[n] - x[n-1]) * dt_n * Fs
 
     Parameters
     ----------
