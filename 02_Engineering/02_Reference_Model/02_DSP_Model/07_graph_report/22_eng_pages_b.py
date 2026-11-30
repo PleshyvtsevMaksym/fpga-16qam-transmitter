@@ -202,7 +202,7 @@ def page_05_spectrum(d, page):
                     "Units": "PSD per 1 Hz (RBW-independent); dBm/Hz = dBFS/Hz + (P_dBm - P_dBFS) of the channel",
                     "Analyzer": f"Welch, Hann, RBW {rbw / 1e3:g} kHz", "Channel": f"{BW / 1e6:.3g} MHz at {FC / 1e6:g} MHz"},
                    vals,
-                   "Left: absolute spectrum at the analyzer input in dBm/Hz over 0 ... Fs_a/2 with channel, adjacent "
+                   "Left: absolute spectrum at the analyzer input in dBm/Hz over 0 ... 2.5 Fs with channel, adjacent "
                    "channels and the DAC image positions. A spectrum analyzer shows dBm per RBW = dBm/Hz + 10 log10(RBW) "
                    "(audit A-06). Right: the channel region of every distinct reference plane relative to its own "
                    "channel power (dBc/Hz); planes that are identical to the previous one (linear scaling only) are "
@@ -218,8 +218,10 @@ def page_05_spectrum(d, page):
     for x in (FS - FC, FS + FC, 2 * FS - FC, 2 * FS + FC):
         if x < FS_A / 2:
             ax[0].axvline(x / 1e6, color=T.GREY, linestyle=":", linewidth=0.8)
-    T.psd_axes(ax[0], "CABLE_OUTPUT, absolute (dotted: images k Fs +- fc)", np.nanmin(p_dbm[m["f"] < FS_A / 2]) - 5,
-               np.nanmax(p_dbm) + 5, (0, FS_A / 2e6 / 2), unit="dBm/Hz")
+    shown_f = m["f"] < 2.5 * FS
+    T.psd_axes(ax[0], "CABLE_OUTPUT, absolute (dotted: images k Fs +- fc)",
+               max(np.nanpercentile(p_dbm[shown_f], 2) - 10, np.nanmax(p_dbm) - 160), np.nanmax(p_dbm) + 5,
+               (0, 2.5 * FS / 1e6), unit="dBm/Hz")
     T.legend(ax[0], loc="upper right")
     for src, at, label in s15.PLANES:
         if label not in shown:

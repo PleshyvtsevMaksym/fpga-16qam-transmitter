@@ -35,6 +35,7 @@ add_dac_noise = _dac.add_dac_noise
 convert_dac_output = _dac.convert_dac_output
 
 
+# Source: [DS] AD9744 Rev. C model chain (03-01 ... 03-09) | Req: DSP-015, DAC-001 ... DAC-004
 def run_physical_dac_pipeline(
     if_samples: np.ndarray,
     sampling_rate: float,

@@ -3,6 +3,7 @@
 import numpy as np
 
 
+# Source: [DESIGN] zero insertion before the RRC FIR | Book: Lyons (interpolation)
 def upsample_symbols(symbols: np.ndarray, samples_per_symbol: int) -> np.ndarray:
     """
     Upsample symbols by inserting zeros between them.

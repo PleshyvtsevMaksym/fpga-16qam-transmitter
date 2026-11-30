@@ -8,6 +8,7 @@ OUTPUT_TYPES = ("voltage", "current")
 CURRENT_MODES = ("bipolar", "unipolar", "differential")
 
 
+# Source: [DS] AD9744 Rev. C (I_FS = 32 V_REF / R_SET, compliance) + [SCH] R2 = R3 24.9 ohm | Req: DAC-003, DSP-014
 def convert_dac_output(
     samples: np.ndarray,
     full_scale: float,

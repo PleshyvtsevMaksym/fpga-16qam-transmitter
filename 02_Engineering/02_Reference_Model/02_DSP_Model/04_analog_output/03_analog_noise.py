@@ -7,6 +7,7 @@ from validation import check_number, check_optional_number, check_signal
 BOLTZMANN = 1.380649e-23           # J/K
 
 
+# Source: [DS] op-amp e_n, i_n + thermal noise 4kTR (off on the passive board) | Req: DSP-006, DSP-014
 def add_analog_noise(
     samples: np.ndarray,
     unit: str,
@@ -98,6 +99,7 @@ def add_analog_noise(
     return {"output": output, "noise_density": float(e_out), "noise_rms": float(sigma)}
 
 
+# Source: [DESIGN] AWGN at a given SNR (theory illustration) | Book: Proakis
 def add_awgn(
     samples: np.ndarray,
     snr_db: float | None,

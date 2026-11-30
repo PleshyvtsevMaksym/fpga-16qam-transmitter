@@ -6,6 +6,7 @@ import numpy as np
 from validation import check_below_nyquist, check_integer, check_number
 
 
+# Source: [DESIGN] DDS phase accumulator + LUT | Req: FPGA-004, SYS-013 | Impl: AD/Xilinx DDS app notes (6.02 A - 3.92 dBc spur rule) | Book: Lyons
 def generate_nco(
     num_samples: int,
     sampling_rate: float,

@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Source: [ASSUMPTION] L(f) mask | Req: DSP-011, CLK-001 | Std: TR 101 290 cl. 6.9.9 (phase jitter)
 def add_clock_phase_noise(
     samples: np.ndarray,
     sampling_rate: float,

@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_below_nyquist, check_number, check_signal
 
 
+# Source: [DESIGN] digital IF, quadrature modulation | Req: SYS-013 | Book: Proakis (bandpass signals)
 def modulate_to_if(
     samples: np.ndarray,
     sampling_rate: float,

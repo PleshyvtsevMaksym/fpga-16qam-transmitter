@@ -60,6 +60,7 @@ EVM_NSD_SWEEP = np.arange(-160, -75, 5)
 EVM_LIMIT_PERCENT = params.EVM_TARGET_PCT   # MER 28.2 dB = 3.89 % (EN 300 429, SYS-012)
 
 
+# Source: [DESIGN] model entry / helper (own)
 def main():
 
     # Engineering report first (runs the model, the studies and the exports itself)
@@ -187,6 +188,7 @@ DAC_SETTINGS = ("full_scale", "dac_bits", "dac_backoff_db", "dac_hd2_dbc", "dac_
                 "dac_full_scale_current_a", "dac_iv_transimpedance_ohm", "dac_iv_bias_v", "seed", "dac_supply")
 
 
+# Source: [DESIGN] model entry / helper (own)
 def hardware_settings(fpga):
     """All 03 and 04 pipeline arguments from params."""
 
@@ -251,6 +253,7 @@ def hardware_settings(fpga):
     )
 
 
+# Source: [DESIGN] model entry / helper (own)
 def run_hardware(fpga, **overrides):
     """
     03 physical DAC + 04 analog output with params values; overrides change single values.
@@ -271,6 +274,7 @@ def run_hardware(fpga, **overrides):
     return dac, analog
 
 
+# Source: [DESIGN] model entry / helper (own)
 def print_electrical_report(electrical, analog):
     """Terminal lines for 03-08 and 04: physical levels from the DAC pins to the load."""
 
@@ -289,6 +293,7 @@ def print_electrical_report(electrical, analog):
           f"{analog['noise_rms'] * 1e6:.1f} uV RMS over Fs_a/2")
 
 
+# Source: [DESIGN] model entry / helper (own)
 def print_rf_report(rf):
     """Terminal lines for 05-03: channel power, ACLR, harmonics, worst spur."""
 
@@ -305,6 +310,7 @@ def print_rf_report(rf):
           f"{spur['frequency'] / 1e6:.2f} MHz, SFDR {spur['sfdr_db']:.1f} dB")
 
 
+# Source: [DESIGN] model entry / helper (own)
 def print_scope_report(scope):
     """Terminal line for 05-04: what the oscilloscope shows."""
 
@@ -316,6 +322,7 @@ def print_scope_report(scope):
           f"overrange {scope['clipped_samples']}")
 
 
+# Source: [DESIGN] model entry / helper (own)
 def output_label():
     """03-08 configuration in one line, e.g. "current differential, 20 mA, I/V 25 ohm"."""
 
@@ -329,6 +336,7 @@ def output_label():
     return label
 
 
+# Source: [DESIGN] model entry / helper (own)
 def stage_label():
     """04-02 / 04-03 configuration in one line."""
 
@@ -343,6 +351,7 @@ def stage_label():
     return ", ".join(parts)
 
 
+# Source: [DESIGN] model entry / helper (own)
 def hardware_label():
     """Short description of the hardware parameters for titles and the report."""
 
@@ -361,6 +370,7 @@ def hardware_label():
             f"filter {filter_label()}, output {output_label()}, {stage_label()}")
 
 
+# Source: [DESIGN] model entry / helper (own)
 def filter_label():
     """Reconstruction filter in one line, e.g. "butter 5th order, 15 MHz"."""
 
@@ -372,6 +382,7 @@ def filter_label():
             f"{params.RECON_FILTER_CUTOFF_HZ / 1e6:g} MHz")
 
 
+# Source: [DESIGN] model entry / helper (own)
 def measure(tx_samples, results, sampling_rate, full_scale):
     """05 virtual instruments on transmitter output samples (reference from 01)."""
 
@@ -400,6 +411,7 @@ def measure(tx_samples, results, sampling_rate, full_scale):
     )
 
 
+# Source: [DESIGN] model entry / helper (own)
 def evm_nsd_sweep(fpga, results):
     """Measured and theoretical EVM (percent) for every NSD in EVM_NSD_SWEEP."""
 

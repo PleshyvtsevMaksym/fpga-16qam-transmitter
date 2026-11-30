@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_signal
 
 
+# Source: [DESIGN] full linear convolution | Req: SYS-006 | Book: Lyons (FIR filters)
 def apply_fir(samples: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
     """
     Filter samples with an FIR by full linear convolution.

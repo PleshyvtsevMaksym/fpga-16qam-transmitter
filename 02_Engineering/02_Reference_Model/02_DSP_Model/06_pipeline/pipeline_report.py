@@ -13,6 +13,7 @@ from params import (
 WIDTH = 60
 
 
+# Source: [DESIGN] terminal report (own)
 def print_pipeline_report(results: dict) -> None:
     """
     Print the configuration and the size of every pipeline output.
@@ -66,6 +67,7 @@ def print_pipeline_report(results: dict) -> None:
     print("=" * WIDTH)
 
 
+# Source: [DESIGN] terminal report (own)
 def print_fixed_point_report(fixed_point: dict) -> None:
     """Print the word widths and checks of the bit-true FPGA pipeline."""
 

@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Source: [DS] AD9744 Rev. C Table 1 (gain / offset error, % FSR) | Req: DSP-015
 def apply_offset_gain_error(
     samples: np.ndarray,
     full_scale: float,

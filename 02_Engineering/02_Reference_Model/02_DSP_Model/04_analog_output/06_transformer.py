@@ -6,6 +6,7 @@ from scipy import signal
 from validation import check_number, check_optional_number, check_signal
 
 
+# Source: [DS] Coilcraft SWB1010 1:1 | Req: DSP-014
 def apply_transformer(
     samples: np.ndarray,
     unit: str,
@@ -94,6 +95,7 @@ def apply_transformer(
     return {"output": output, "gain": gain, "low_corner_hz": low_corner_hz, "high_corner_hz": high_corner_hz}
 
 
+# Source: [DS] Coilcraft SWB1010 (insertion loss, 5 kHz ... 100 MHz) | Req: DSP-014
 def transformer_response(
     frequencies: np.ndarray,
     turns_ratio: float,

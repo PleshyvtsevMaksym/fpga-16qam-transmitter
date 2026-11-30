@@ -6,6 +6,7 @@ import numpy as np
 from validation import check_integer, check_number, check_signal
 
 
+# Source: [DS] AD9744 Rev. C (14 bit) | Req: DAC-001, DSP-015 | Book: Johnson (quantization)
 def quantize_dac(
     samples: np.ndarray,
     num_bits: int | None,
@@ -61,6 +62,7 @@ def quantize_dac(
     return quantized_samples
 
 
+# Source: [DESIGN] full scale from peak and back-off | Req: DSP-015
 def compute_full_scale(samples: np.ndarray, backoff_db: float) -> float:
     """
     Compute the DAC full scale from the signal peak and the back-off.

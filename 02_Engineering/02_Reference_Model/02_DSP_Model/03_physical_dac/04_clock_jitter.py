@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Source: [DS] DSC1033 (cycle-to-cycle jitter) as white per-sample jitter [ASSUMPTION] | Req: DSP-011, CLK-001
 def add_clock_jitter(
     samples: np.ndarray,
     clock_jitter_rms: float | None,

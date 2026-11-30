@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_optional_number, check_signal
 
 
+# Source: [DESIGN] op-amp stage (off on the passive board) | Req: DSP-014, OUT-007
 def apply_output_stage(
     samples: np.ndarray,
     unit: str,

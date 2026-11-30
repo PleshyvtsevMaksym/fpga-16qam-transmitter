@@ -3,6 +3,7 @@
 import numpy as np
 
 
+# Source: [STD] EN 300 429 cl. 9 (SRRC, a = 0.15), Annex A | Req: SYS-006, DSP-016, FPGA-003 | Book: Proakis (RRC impulse response)
 def design_rrc(rolloff: float, span: int, sps: int) -> np.ndarray:
     """
     Design the Root Raised Cosine pulse-shaping filter.

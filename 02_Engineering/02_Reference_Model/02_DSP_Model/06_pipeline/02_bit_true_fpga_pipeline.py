@@ -14,6 +14,7 @@ import numpy as np
 
 from params import (
     NUM_BITS,
+    FRAME_EN300429,
     QAM_AVG_ENERGY,
     SAMPLES_PER_SYMBOL,
     SAMPLE_RATE,
@@ -34,6 +35,7 @@ from params import (
 # Same PRBS, differential coding, EN 300 429 mapping and RRC design as the reference (integer logic in the FPGA)
 _ideal = import_module("01_ideal_reference")
 prbs15_generator = _ideal.prbs15_generator
+source_bits = import_module("06_pipeline.01_ideal_reference_pipeline").source_bits   # same bit source as 01
 differential_encode = _ideal.differential_encode
 qam16_en300429_mapping = _ideal.qam16_en300429_mapping
 normalize_symbols = _ideal.normalize_symbols
@@ -47,6 +49,7 @@ saturate = _fpga.saturate
 generate_nco = _fpga.generate_nco
 
 
+# Source: [DESIGN] bit-true HDL model of the FPGA | Req: DSP-001, FPGA-001 ... FPGA-004
 def run_bit_true_fpga_pipeline():
     """
     Run the bit-true FPGA transmitter: fixed-width integers, exactly as in HDL.
@@ -71,8 +74,8 @@ def run_bit_true_fpga_pipeline():
 
     sps = SAMPLES_PER_SYMBOL
 
-    # 1. Bits, differential coding and EN 300 429 mapping: levels +-1, +-3 are already integers
-    bits = prbs15_generator(NUM_BITS)
+    # 1. Bits (EN 300 429 framed stream, as 01), differential coding and EN 300 429 mapping: levels +-1, +-3 are already integers
+    bits = source_bits(NUM_BITS, FRAME_EN300429)
     map_i, map_q = qam16_en300429_mapping(differential_encode(bits))
     symbols_i = np.asarray(map_i).astype(np.int64)
     symbols_q = np.asarray(map_q).astype(np.int64)

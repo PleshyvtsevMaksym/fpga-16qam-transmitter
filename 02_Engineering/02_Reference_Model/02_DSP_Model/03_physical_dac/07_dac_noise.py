@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Source: [DS] AD9744 Rev. C (NSD) | Req: DSP-006, DSP-015
 def add_dac_noise(
     samples: np.ndarray,
     nsd_dbfs_hz: float | None,

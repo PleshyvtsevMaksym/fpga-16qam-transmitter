@@ -7,6 +7,7 @@ from validation import check_number, check_optional_number, check_signal
 AVDD_RANGE_V = (2.7, 3.6)    # AD9744 AVDD operating range
 
 
+# Source: [DS] BLM18PG221SN1D (DCR, |Z| at 100 MHz) | Req: PWR-002
 def _ferrite_impedance(f, dcr_ohm, l_h, z100_ohm):
     """R_dc + (sL || R_ac); R_ac makes |sL || R_ac| = |Z| at 100 MHz (datasheet point)."""
     wl = 2 * np.pi * 100e6 * l_h
@@ -17,6 +18,7 @@ def _ferrite_impedance(f, dcr_ohm, l_h, z100_ohm):
     return dcr_ohm + sl * r_ac / (sl + r_ac)
 
 
+# Source: [DS] decoupling capacitors (C, ESR, ESL) | Req: PWR-002
 def _shunt_impedance(f, capacitors):
     """Parallel decoupling capacitors, each C with series ESR and ESL."""
     s = 1j * 2 * np.pi * np.asarray(f, float)
@@ -26,6 +28,7 @@ def _shunt_impedance(f, capacitors):
     return 1 / y
 
 
+# Source: [SCH] FB1 + C1 + C2 supply filter | Req: PWR-001, PWR-002
 def supply_filter_response(
     frequencies: np.ndarray,
     ferrite_dcr_ohm: float,
@@ -64,6 +67,7 @@ def supply_filter_response(
     return z_c / (z_fb + z_c)
 
 
+# Source: [DS] AD9744 Rev. C (PSRR AVDD / DVDD) + [ASSUMPTION] ripple level | Req: PWR-002
 def apply_supply_ripple(
     samples: np.ndarray,
     full_scale: float,

@@ -14,6 +14,7 @@ SIGNAL_KINDS = ("real", "complex", "numeric")
 NUMBER_RANGES = ("positive", "non-negative", "non-zero", "any")
 
 
+# Source: [DESIGN] shared input check (own)
 def check_signal(samples, name: str, kind: str, require_finite: bool) -> None:
     """
     Check a signal: non-empty 1D NumPy array of the right kind.
@@ -47,6 +48,7 @@ def check_signal(samples, name: str, kind: str, require_finite: bool) -> None:
         raise ValueError(f"{name} must contain finite values.")
 
 
+# Source: [DESIGN] shared input check (own)
 def check_number(name: str, value, allowed: str) -> None:
     """
     Check a scalar: a real finite number in the allowed range.
@@ -67,18 +69,21 @@ def check_number(name: str, value, allowed: str) -> None:
         raise ValueError(f"{name} must be non-zero.")
 
 
+# Source: [DESIGN] shared input check (own)
 def check_optional_number(name: str, value, allowed: str) -> None:
     """Same as check_number, but None (= switched off) is accepted."""
     if value is not None:
         check_number(name, value, allowed)
 
 
+# Source: [DESIGN] shared input check (own)
 def check_integer(name: str, value, minimum: int) -> None:
     """Check an integer >= minimum (bool refused); raises ValueError."""
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Integral) or value < minimum:
         raise ValueError(f"{name} must be an integer >= {minimum}.")
 
 
+# Source: [DESIGN] shared input check (own)
 def check_below_nyquist(name: str, frequency, sampling_rate) -> None:
     """Check 0 < frequency < sampling_rate / 2; raises ValueError."""
     if not np.isfinite(frequency) or not 0 < frequency < sampling_rate / 2:

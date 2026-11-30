@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number
 
 
+# Source: [STD] EN 300 429 Fig. 7 levels +-1, +-3; [DERIVED] 1/sqrt(10) unit energy | Req: SYS-004
 def normalize_symbols(symbols: np.ndarray, average_energy: float) -> np.ndarray:
     """
     Scale QAM symbols to unit average energy.

@@ -6,6 +6,7 @@ from scipy import signal
 from validation import check_integer, check_number, check_signal
 
 
+# Source: [LAB] scope settings (bandwidth, 8-bit ADC, noise) [ASSUMPTION] | Req: MEAS-006
 def capture_oscilloscope(
     samples: np.ndarray,
     sampling_rate: float,
@@ -108,6 +109,7 @@ def capture_oscilloscope(
     }
 
 
+# Source: [LAB] automatic scope measurements (Vpp, Vrms, ...) | Req: MEAS-006
 def compute_waveform_metrics(voltage: np.ndarray) -> dict:
     """
     Measure the waveform like the automatic measurements of a scope.

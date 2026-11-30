@@ -25,6 +25,7 @@ capture_oscilloscope = _instruments.capture_oscilloscope
 compute_waveform_metrics = _instruments.compute_waveform_metrics
 
 
+# Source: [STD] TR 101 290 measurements (05-01 ... 05-04) | Req: MEAS-001 ... MEAS-006
 def run_measurement_pipeline(
     samples: np.ndarray,
     reference_symbols: np.ndarray,

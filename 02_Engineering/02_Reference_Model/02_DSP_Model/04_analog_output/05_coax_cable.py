@@ -8,6 +8,7 @@ from validation import check_number, check_optional_number, check_signal
 SPEED_OF_LIGHT = 299_792_458.0     # m/s
 
 
+# Source: [DS] RG-58 (Z0, velocity factor) + [ASSUMPTION] loss fit | Req: OUT-006, OUT-009
 def cable_response(
     frequencies: np.ndarray,
     length_m: float,
@@ -81,6 +82,7 @@ def cable_response(
     }
 
 
+# Source: [DS] RG-58 / MH BNCL1.0MRG58 | Req: OUT-005, OUT-006, OUT-009
 def apply_coax_cable(
     samples: np.ndarray,
     unit: str,

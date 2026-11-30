@@ -6,6 +6,7 @@ from scipy import signal
 from validation import check_number, check_optional_number, check_signal
 
 
+# Source: [DS] op-amp bandwidth, slew rate, output current (off on the passive board) | Req: DSP-014, OUT-007
 def apply_amplifier_limits(
     samples: np.ndarray,
     unit: str,

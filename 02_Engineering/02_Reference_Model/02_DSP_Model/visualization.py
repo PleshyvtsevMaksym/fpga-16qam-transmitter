@@ -44,6 +44,7 @@ Q_COLOR = "#E69F00"
 MARK_COLOR = "#999999"
 
 
+# Source: [DESIGN] plotting (own)
 def apply_plot_style() -> None:
     """Common publication style for all figures."""
 
@@ -75,12 +76,14 @@ def apply_plot_style() -> None:
     })
 
 
+# Source: [DESIGN] plotting (own)
 def _psd(samples, sampling_rate, rbw, full_scale):
     """Spectrum analyzer probe: frequencies in MHz and PSD in dBFS/Hz."""
     frequencies, psd = compute_psd(samples, sampling_rate, rbw, full_scale)
     return frequencies / 1e6, psd
 
 
+# Source: [DESIGN] plotting (own)
 def _psd_axes(ax, title, floor_db=-180, top_db=-40):
     """Common labels and limits of a PSD panel."""
     ax.set_title(title)
@@ -90,12 +93,14 @@ def _psd_axes(ax, title, floor_db=-180, top_db=-40):
     ax.legend(loc="upper right")
 
 
+# Source: [DESIGN] plotting (own)
 def _mark_band(ax, center_mhz, half_band_mhz):
     """Shade the occupied signal band."""
     ax.axvspan(center_mhz - half_band_mhz, center_mhz + half_band_mhz,
                color=MARK_COLOR, alpha=0.15, linewidth=0)
 
 
+# Source: [DESIGN] plotting (own)
 def plot_constellation(normalized_symbols: np.ndarray):
     """
     Plot the EN 300 429 16-QAM alphabet at Es = 1 with its bit labels (Ik Qk b1 b0).
@@ -138,6 +143,7 @@ def plot_constellation(normalized_symbols: np.ndarray):
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_pulse_shaping(
     normalized_symbols: np.ndarray,
     pulse_shaped_symbols: np.ndarray,
@@ -224,6 +230,7 @@ def plot_pulse_shaping(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_fpga_output(
     ideal_if: np.ndarray,
     fpga_if: np.ndarray,
@@ -288,6 +295,7 @@ def plot_fpga_output(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_dac_transfer(
     ideal_if: np.ndarray,
     quantized: np.ndarray,
@@ -349,6 +357,7 @@ def plot_dac_transfer(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_dac_clock(
     static: np.ndarray,
     clocked: np.ndarray,
@@ -400,6 +409,7 @@ def plot_dac_clock(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_dac_output_dynamics(
     ideal_if: np.ndarray,
     held: np.ndarray,
@@ -476,6 +486,7 @@ def plot_dac_output_dynamics(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_analog_output(
     electrical: dict,
     analog: dict,
@@ -542,6 +553,7 @@ def plot_analog_output(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_measurement(
     frequencies: np.ndarray,
     psd_dbfs_hz: np.ndarray,
@@ -620,6 +632,7 @@ def plot_measurement(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_evm_sweep(
     x_values: np.ndarray,
     evm_measured: np.ndarray,
@@ -657,6 +670,7 @@ def plot_evm_sweep(
     return fig
 
 
+# Source: [DESIGN] plotting (own)
 def plot_noisy_constellation(
     normalized_symbols: np.ndarray,
     snr_list: list,

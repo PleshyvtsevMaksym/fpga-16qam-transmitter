@@ -17,6 +17,7 @@ REVERSE_AMPLITUDE_TABLE = {
 }
 
 
+# Source: [DESIGN] per-axis Gray map, comparison only (baseline uses EN 300 429 Fig. 7) | Book: Proakis
 def qam16_gray_mapping(bits):
     """
     Map a bitstream to integer 16-QAM I/Q symbols with Gray coding.
@@ -60,6 +61,7 @@ def qam16_gray_mapping(bits):
     return i_symbols, q_symbols
 
 
+# Source: [DESIGN] inverse of qam16_gray_mapping (comparison only)
 def qam16_gray_demapping(i_symbols, q_symbols):
     """
     Recover bits from ideal integer I/Q symbols (inverse of the mapping).
@@ -121,6 +123,7 @@ _QUADRANT = {(0, 0): 0, (1, 0): 1, (1, 1): 2, (0, 1): 3}
 _ROTATION_BITS = {0: (0, 0), 1: (1, 0), 2: (1, 1), 3: (0, 1)}
 
 
+# Source: [DESIGN] input check (own)
 def _check_bits(bits):
     if bits is None:
         raise ValueError("Input bits cannot be None.")
@@ -130,6 +133,7 @@ def _check_bits(bits):
         raise ValueError("Bits must be binary (0 or 1).")
 
 
+# Source: [STD] EN 300 429 cl. 8 (differential coding of the 2 MSBs) | Req: SYS-005, FPGA-002
 def differential_encode(bits):
     """
     Differentially encode the two MSBs of every 4-bit symbol (EN 300 429 cl. 8).
@@ -171,6 +175,7 @@ def differential_encode(bits):
     return encoded
 
 
+# Source: [STD] EN 300 429 cl. 8 (receiver side) | Req: SYS-005
 def differential_decode(bits):
     """
     Undo the differential coding of the two MSBs (receiver side of EN 300 429 cl. 8).
@@ -206,6 +211,7 @@ def differential_decode(bits):
     return decoded
 
 
+# Source: [STD] EN 300 429 cl. 9, Fig. 7 / Table 1 | Req: SYS-005, FPGA-002
 def qam16_en300429_mapping(bits):
     """
     Map 4-bit symbols to integer 16-QAM I/Q levels with the EN 300 429 constellation (Fig. 7).
@@ -241,6 +247,7 @@ def qam16_en300429_mapping(bits):
     return i_symbols, q_symbols
 
 
+# Source: [STD] EN 300 429 Fig. 7 (inverse map) | Req: SYS-005
 def qam16_en300429_demapping(i_symbols, q_symbols):
     """
     Recover the bits Ik Qk b1 b0 from ideal integer I/Q levels (inverse of the EN 300 429 map).

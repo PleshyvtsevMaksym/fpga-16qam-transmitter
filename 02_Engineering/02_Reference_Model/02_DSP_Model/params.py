@@ -19,8 +19,10 @@ The report page 00-03 lists them all (built from these brackets).
 # ============================================================
 
 BITS_PER_SYMBOL = 4                 # [STD EN 300 429 cl. 9, Fig. 7] 16-QAM: 4 bits per symbol
-NUM_SYMBOLS = 8192                  # [DESIGN SYS-003, 2026-11-28] 32 768 bits >= one PRBS15 period (EN 300 429 cl. 7.1)
+NUM_SYMBOLS = 9024                  # [DESIGN SYS-003, 2026-11-30] 3 framing groups of 1504 bytes (36 096 bits >= one PRBS15 period; was 8192)
 NUM_BITS = NUM_SYMBOLS * BITS_PER_SYMBOL   # [DERIVED] NUM_SYMBOLS * BITS_PER_SYMBOL
+
+FRAME_EN300429 = True               # [STD EN 300 429 cl. 7.1, Fig. 2b] bit source = 188-byte packets, sync 47h / B8h, PRBS reload per 8 packets (no RS, no interleaver: DESIGN); False = plain PRBS15
 
 QAM_AVG_ENERGY = 10.0               # [DERIVED] mean of I^2 + Q^2 for the EN 300 429 Fig. 7 levels +-1, +-3
 
@@ -270,4 +272,4 @@ SCOPE_RECORD_LENGTH = 100_000       # [LAB] points; None = whole signal
 # 8. SIGNAL GENERATION (03_Signal_Generation, AWG files)
 # ============================================================
 
-AWG_RECORD_SYMBOLS = 32_767         # [DESIGN SYS-003] AWG file = 4 PRBS15 bit periods, loops without a jump
+AWG_RECORD_SYMBOLS = 30_080         # [DESIGN SYS-003, 2026-11-30] AWG file = 10 framing groups (3008 symbols each), loops without a jump (was 32 767 = 4 PRBS15 periods)

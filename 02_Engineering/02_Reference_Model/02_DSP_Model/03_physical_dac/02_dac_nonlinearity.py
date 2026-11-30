@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Source: [DS] AD9744 Rev. C Table 2 (SFDR; HD2 = HD3 = -SFDR, DERIVED) | Req: DAC-004, DSP-009, DSP-015
 def apply_dac_nonlinearity(
     samples: np.ndarray,
     full_scale: float,

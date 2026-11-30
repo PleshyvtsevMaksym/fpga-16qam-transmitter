@@ -30,6 +30,7 @@ apply_lc_ladder_filter = _analog.apply_lc_ladder_filter
 apply_transformer = _analog.apply_transformer
 
 
+# Source: [SCH] DAC board output chain (04-01 ... 04-06) | Req: DSP-014, OUT-001 ... OUT-009
 def run_analog_output_pipeline(
     electrical: dict,
     sampling_rate: float,

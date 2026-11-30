@@ -12,6 +12,7 @@ import numpy as np
 
 from params import (
     NUM_BITS,
+    FRAME_EN300429,
     QAM_AVG_ENERGY,
     SAMPLES_PER_SYMBOL,
     SAMPLE_RATE,
@@ -22,6 +23,7 @@ from params import (
 
 _ideal = import_module("01_ideal_reference")
 prbs15_generator = _ideal.prbs15_generator
+frame_en300429 = _ideal.frame_en300429
 differential_encode = _ideal.differential_encode
 qam16_en300429_mapping = _ideal.qam16_en300429_mapping
 normalize_symbols = _ideal.normalize_symbols
@@ -31,6 +33,15 @@ apply_fir = _ideal.apply_fir
 modulate_to_if = _ideal.modulate_to_if
 
 
+# Source: [STD] EN 300 429 cl. 7.1, Fig. 2b (framed) or Fig. 3 (plain PRBS) | Req: SYS-001, SYS-003, DEV-001
+def source_bits(num_bits, framed):
+    """Bit source: EN 300 429 framed stream (01-01b, cut to num_bits) or plain PRBS15 (01-01)."""
+    if not framed:
+        return prbs15_generator(num_bits)
+    return frame_en300429(-(-num_bits // (188 * 8)))[:num_bits]
+
+
+# Source: [STD] EN 300 429 cl. 7-9 chain (01-01 ... 01-07) | Req: SYS-001 ... SYS-006
 def run_ideal_reference_pipeline():
     """
     Run the ideal floating-point transmitter (01-01 ... 01-07) with params.
@@ -46,8 +57,8 @@ def run_ideal_reference_pipeline():
         rrc_coefficients, pulse_shaped_symbols, if_samples.
     """
 
-    # 1. PRBS15 generation
-    bits = prbs15_generator(NUM_BITS)
+    # 1. Bit source: EN 300 429 framed PRBS15 stream (or plain PRBS15)
+    bits = source_bits(NUM_BITS, FRAME_EN300429)
 
     # 2. Differential coding of the 2 MSBs and EN 300 429 16-QAM mapping
     encoded_bits = differential_encode(bits)

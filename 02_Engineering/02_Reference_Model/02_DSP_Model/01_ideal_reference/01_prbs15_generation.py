@@ -3,6 +3,7 @@
 EN300429_INIT = 0x00A9      # "100101010000000" loaded into stages 1 ... 15 (stage k = bit k - 1)
 
 
+# Source: [STD] EN 300 429 cl. 7.1, Fig. 3 | Req: SYS-001, SYS-002, DEV-002, FPGA-001 | Impl: Xilinx XAPP884 (LFSR)
 def prbs15_generator(num_bits: int, seed: int = EN300429_INIT) -> list[int]:
     """
     Generate PRBS15 bits with a 15-bit Fibonacci LFSR, as in EN 300 429 cl. 7.1, Fig. 3.

@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number
 
 
+# Source: [DESIGN] input check (own)
 def _check_psd(frequencies, psd_db_hz):
     """Raise if frequencies / PSD are not matching finite 1D arrays on a uniform grid."""
     for name, value in (("Frequencies", frequencies), ("PSD", psd_db_hz)):
@@ -18,6 +19,7 @@ def _check_psd(frequencies, psd_db_hz):
         raise ValueError("Frequencies must be strictly increasing.")
 
 
+# Source: [STD] TR 101 290 cl. 6.6 (power in (1 + a) Rs) | Req: DSP-005, MEAS-003
 def band_power_db(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,
@@ -61,6 +63,7 @@ def band_power_db(
     return float(10 * np.log10(np.sum(10 ** (psd_db_hz[band] / 10)) * df))
 
 
+# Source: [DERIVED] dBFS -> dBm at the load | Req: DSP-005
 def dbfs_to_dbm(
     level_dbfs: np.ndarray | float,
     full_scale: float,
@@ -100,6 +103,7 @@ def dbfs_to_dbm(
     return level_dbfs + p_fs_dbm
 
 
+# Source: [DERIVED] ACLR in (1 + a) Rs channels | Req: DSP-007, DSP-008
 def compute_aclr(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,
@@ -157,6 +161,7 @@ def compute_aclr(
     return {"channel_power": channel, "aclr_lower": channel - lower, "aclr_upper": channel - upper}
 
 
+# Source: [DERIVED] harmonic levels from the PSD | Req: DSP-009
 def compute_harmonics(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,
@@ -210,6 +215,7 @@ def compute_harmonics(
     return result
 
 
+# Source: [DERIVED] worst spur / SFDR from the PSD | Req: DSP-009, OUT-004
 def compute_spurious(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,

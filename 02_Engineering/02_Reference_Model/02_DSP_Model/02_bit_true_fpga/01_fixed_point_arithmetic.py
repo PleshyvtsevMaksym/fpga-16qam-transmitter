@@ -8,6 +8,7 @@ import numpy as np
 ROUNDING_MODES = ("round", "truncate")
 
 
+# Source: [DESIGN] two's complement word range | Req: DSP-001 | Book: Lyons (binary number formats)
 def signed_range(num_bits: int) -> tuple[int, int]:
     """
     Return the two's complement range of a signed N-bit word.
@@ -32,6 +33,7 @@ def signed_range(num_bits: int) -> tuple[int, int]:
     return -(2 ** (num_bits - 1)), 2 ** (num_bits - 1) - 1
 
 
+# Source: [DESIGN] word growth / width | Req: DSP-001 | Book: Lyons
 def required_bits(max_abs: int) -> int:
     """
     Smallest signed word width that holds every value in [-max_abs, max_abs].
@@ -56,6 +58,7 @@ def required_bits(max_abs: int) -> int:
     return int(max_abs).bit_length() + 1
 
 
+# Source: [DESIGN] coefficient quantization (16 bit) | Req: FPGA-003, DSP-001 | Book: Lyons
 def quantize_coefficients(
     coefficients: np.ndarray,
     num_bits: int
@@ -105,6 +108,7 @@ def quantize_coefficients(
     return np.round(coefficients * scale).astype(np.int64), float(scale)
 
 
+# Source: [DESIGN] rounding / truncation as in HDL | Req: DSP-001 | Book: Lyons
 def shift_right(values: np.ndarray, shift: int, rounding: str) -> np.ndarray:
     """
     Divide integers by 2^shift as the FPGA does: drop the lowest bits.
@@ -154,6 +158,7 @@ def shift_right(values: np.ndarray, shift: int, rounding: str) -> np.ndarray:
     return values >> shift
 
 
+# Source: [DESIGN] saturation logic as in HDL | Req: DSP-001
 def saturate(values: np.ndarray, num_bits: int) -> tuple[np.ndarray, int]:
     """
     Limit integers to a signed N-bit word, like saturation logic.

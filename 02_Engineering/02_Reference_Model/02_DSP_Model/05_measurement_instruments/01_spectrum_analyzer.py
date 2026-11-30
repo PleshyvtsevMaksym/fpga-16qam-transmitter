@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Source: [DESIGN] FFT amplitude spectrum | Req: MEAS-002 | Book: Lyons (DFT, windows)
 def compute_spectrum(
     samples: np.ndarray,
     sampling_rate: float
@@ -59,6 +60,7 @@ def compute_spectrum(
     return frequencies, magnitude_db
 
 
+# Source: [DESIGN] Welch PSD, Hann, RBW | Req: MEAS-002, MEAS-005, MEAS-006 | Std: TR 101 290 cl. 6.6 | Book: Lyons
 def compute_psd(
     samples: np.ndarray,
     sampling_rate: float,

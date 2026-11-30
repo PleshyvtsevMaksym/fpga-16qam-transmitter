@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_below_nyquist, check_number
 
 
+# Source: [DESIGN] FFT convolution helper (own)
 def _fft_convolve(x: np.ndarray, h: np.ndarray) -> np.ndarray:
     """Full linear convolution of x and h via FFT (same result as np.convolve)."""
     n_out = len(x) + len(h) - 1
@@ -12,6 +13,7 @@ def _fft_convolve(x: np.ndarray, h: np.ndarray) -> np.ndarray:
     return np.fft.ifft(np.fft.fft(x, n_fft) * np.fft.fft(h, n_fft))[:n_out]
 
 
+# Source: [STD] TR 101 290 cl. 6.9 (MER), Annex C | Req: MEAS-001, DSP-003, DSP-004 | Impl: matched RRC, data-aided, integer delay (own)
 def demodulate_if(
     samples: np.ndarray,
     rrc_coefficients: np.ndarray,
@@ -136,6 +138,7 @@ def demodulate_if(
     return g * received, sync
 
 
+# Source: [STD] TR 101 290 Annex C.1 (EVM), cl. 6.9.2 (MER) | Req: DSP-003, DSP-004, MEAS-001
 def compute_evm(received: np.ndarray, reference: np.ndarray) -> float:
     """
     Compute the RMS error vector magnitude in percent.

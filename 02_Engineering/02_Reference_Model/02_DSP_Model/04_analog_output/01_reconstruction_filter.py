@@ -16,6 +16,7 @@ from validation import check_integer, check_number, check_optional_number, check
 FILTER_TYPES = ("butter", "bessel", "cheby1", "ellip")
 
 
+# Source: [DESIGN] prototype low-pass (scipy butter / bessel / cheby1 / ellip) for design studies | Req: OUT-001..004, SYS-007 | Book: Johnson (reconstruction filter)
 def apply_reconstruction_filter(
     samples: np.ndarray,
     unit: str,
@@ -117,11 +118,13 @@ def apply_reconstruction_filter(
 LC_POSITIONS = ("C1", "L2", "Cp2", "C3", "L4", "Cp4", "C5")
 
 
+# Source: [DESIGN] polynomial helper (own)
 def _poly(*c):
     """Polynomial in s (highest power first)."""
     return np.atleast_1d(np.asarray(c, dtype=float))
 
 
+# Source: [DS] 1008CS inductors (DCR, SRF), C0G capacitors + [SCH] C11..C15, L12, L14 | Req: OUT-001..004
 def _elements(values, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0):
     """ABCD sections of the ladder as (numerator 2x2 polys, denominator poly), s normalised by w0."""
     sections = []
@@ -146,6 +149,7 @@ def _elements(values, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0):
     return sections
 
 
+# Source: [DESIGN] ABCD ladder analysis | Req: OUT-001..004
 def _transfer(values, source_ohm, load_ohm, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0):
     """Numerator and denominator of H(s/w0) = V_load / V_source * (R_S + R_L) / R_L."""
     m = [[_poly(1.0), _poly(0.0)], [_poly(0.0), _poly(1.0)]]
@@ -160,6 +164,7 @@ def _transfer(values, source_ohm, load_ohm, inductor_dcr_ohm, inductor_srf_hz, c
     return np.trim_zeros(den * (rs + rl), "f"), np.trim_zeros(bottom, "f")
 
 
+# Source: [SCH] board LC ladder (BOM variants) | Req: SYS-007, SYS-008, OUT-001..004
 def lc_ladder_response(
     frequencies: np.ndarray,
     values: dict,
@@ -212,6 +217,7 @@ def lc_ladder_response(
     return np.polyval(num, s) / np.polyval(den, s)
 
 
+# Source: [SCH] board LC ladder (BOM variants) | Req: SYS-007, SYS-008, OUT-001..004
 def apply_lc_ladder_filter(
     samples: np.ndarray,
     unit: str,

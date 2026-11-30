@@ -146,7 +146,8 @@ def page_00_architecture(d, page):
     ax.set_ylim(0, 30)
     ax.axis("off")
     blocks = [
-        ("PRBS15 +\n16-QAM map", "01 digital\nreference", T.IDEAL, True),
+        (("PRBS15 + frame" if hasattr(_ideal, "frame_en300429") else "PRBS15 +") + "\n16-QAM map",
+         "01 digital\nreference", T.IDEAL, True),
         ("RRC FIR\n(I, Q)", "01 / 02", T.IDEAL, True),
         ("DDS mixer\nIF 5 MHz", "02 bit-true\nFPGA", T.GREEN, True),
         (f"{p.DAC_PROFILE}\n{p.DAC_BITS} bit DAC", "03 physical\nDAC", T.ORANGE, True),
@@ -252,8 +253,7 @@ def _summary_lines(d):
         ("Ideal-chain floor", f"{bud['floor']:.3f} % = MER {bud['floor_mer']:.1f} dB (DAC sinc + VSA timing, A-02)"),
         ("EVM above floor", f"{hw_excess:.3f} % (power excess, estimate)"),
         ("Chain-only EVM", f"{bud['all']:.4f} % (all blocks vs ideal chain)"),
-        ("Without sinc + timing", f"{vfl['chain_both']:.4f} % = MER {C.mer_of(vfl['chain_both']):.1f} dB "
-                                  f"(analysis: fractional timing + inverse sinc, 06-03)"),
+        ("No sinc, no timing", f"{vfl['chain_both']:.4f} % = MER {C.mer_of(vfl['chain_both']):.1f} dB (06-03)"),
         ("Hardware share MER", f"{q['hw_mer']:.1f} dB (load vs FPGA symbols)"),
         ("SPECTRUM @ CABLE_OUTPUT", ""),
         ("Channel power", f"{b['power_dbm']:.2f} dBm in {BW / 1e6:.3g} MHz ({b['channel_dbfs']:.2f} dBFS)"),
@@ -341,6 +341,17 @@ def page_00_run(d, page):
 
 # ================================================================== SECTION 01
 
+def source_framing():
+    """Data source as the model has it: EN 300 429 framing block (01) and FRAME_* params if present, else plain PRBS."""
+    ideal = import_module("01_ideal_reference")
+    names = [n for n in dir(params) if n.startswith(("FRAME_", "FRAMING_", "PACKET_", "SYNC_"))]
+    has_block = hasattr(ideal, "frame_en300429")
+    if not has_block and not names:
+        return "none: plain PRBS15 bit stream (no 188-byte packets)"
+    vals = ", ".join(f"{n}={getattr(params, n)!r}"[:40] for n in names[:4])
+    return ("EN 300 429 Fig. 2b frame_en300429" if has_block else "framing params") + (f" ({vals})" if vals else "")
+
+
 def page_01_signal(d, page):
     r = d["r"]
     s = r["normalized_symbols"]
@@ -354,7 +365,9 @@ def page_01_signal(d, page):
     init = getattr(prbs, "EN300429_INIT", None)
     f_if, p_if = T.psd(x, FS, 1.0)
     occ = _occupied_bw(f_if * 1e6, p_if, FC)
+    framing = source_framing()
     fig, ax = page({"PRBS": "1 + X^14 + X^15, EN 300 429 cl. 7.1", "Init": "-" if init is None else f"0x{init:04X}",
+                    "Framing": framing,
                     "Mapping": "Fig. 7 / Table 1, diff. coded MSBs", **C._ctx.relevant("tx", "rrc")},
                    {"Symbols": f"{len(s)} ({len(r['bits'])} bits)",
                     "Es (mean |s|^2)": f"{np.mean(np.abs(s) ** 2):.4f}",
@@ -889,6 +902,13 @@ def page_03_static(d, page):
     return fig
 
 
+def _contrib(row):
+    """Budget row (name, evm, contribution, method, delay) as text; NaN = not separable."""
+    if not np.isfinite(row[2]):
+        return f"{row[3]}"
+    return f"{row[2]:.4f} % ({row[3]})"
+
+
 def page_03_clock(d, page):
     sj, sp = C.study(d, "jitter"), C.study(d, "pn_shift")
     bud = d["eng"]["budget"]
@@ -902,8 +922,8 @@ def page_03_clock(d, page):
                    {"White jitter": f"{sig * 1e12:.0f} ps RMS",
                     "Mask jitter 100 Hz-Fs/2": "-" if mask_j is None else f"{mask_j * 1e12:.2f} ps RMS",
                     "Analytic MER (white)": f"{theory(sig):.1f} dB" if sig else "-",
-                    "Jitter alone": f"{rows['Clock jitter'][2]:.4f} % ({rows['Clock jitter'][3]})",
-                    "Mask alone": f"{rows['Phase noise'][2]:.4f} % ({rows['Phase noise'][3]})",
+                    "Jitter alone": _contrib(rows['Clock jitter']),
+                    "Mask alone": _contrib(rows['Phase noise']),
                     "Phase-jitter MER": f"{d['quality']['jit_mer']:.1f} dB (DSP-011 >= {BUDGET_T:g})",
                     **limits_values(d, ["jitter", "pn_shift"]),
                     "Double counting": "both white jitter and the mask describe the same oscillator: the model adds "
@@ -972,6 +992,8 @@ def page_03_dynamics(d, page):
     ax[1].plot(ms, [c["mer_db"] if c else np.nan for c in conv], "o-", color=T.BLUE)
     ax[1].axvline(params.ANALOG_OVERSAMPLING, color=T.GREY, linestyle="--")
     ax[1].set(xscale="log", xlabel="M", ylabel="MER (dB)", title="Oversampling convergence")
+    ax[1].set_xticks(list(ms), [str(int(v)) for v in ms])
+    ax[1].minorticks_off()
     ax[1].set_xticks(ms, [str(m) for m in ms])
     study_panel(ax[2], ss, "Settling time")
     study_panel(ax[3], sg, "Glitch impulse")

@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_integer, check_number, check_signal
 
 
+# Source: [DESIGN] DAC zero-order hold on the analog grid | Req: DSP-010, DSP-013 | Book: Johnson (DAC sinc response)
 def apply_zero_order_hold(
     samples: np.ndarray,
     oversampling: int
@@ -40,6 +41,7 @@ def apply_zero_order_hold(
     return np.repeat(samples, int(oversampling))
 
 
+# Source: [DS] AD9744 Rev. C Table 2 (glitch impulse 5 pV*s) | Req: DSP-015
 def add_dac_glitches(
     analog_samples: np.ndarray,
     oversampling: int,
@@ -132,6 +134,7 @@ def add_dac_glitches(
     return analog_samples + glitches
 
 
+# Source: [DS] AD9744 Rev. C Table 2 (settling time 11 ns to 0.1 %) | Req: DSP-015
 def apply_settling(
     analog_samples: np.ndarray,
     analog_sampling_rate: float,
