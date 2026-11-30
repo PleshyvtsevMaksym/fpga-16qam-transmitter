@@ -3,7 +3,9 @@
 import contextlib
 import io
 import re
+import sys
 import tempfile
+import types
 import unittest
 from importlib import import_module
 from pathlib import Path
@@ -73,16 +75,19 @@ class TestParameterBlock(unittest.TestCase):
 class TestPageTemplate(unittest.TestCase):
 
     def test_page_is_a4_landscape_with_texts(self):
-        fig, ax = page_module.new_page("03-2", "Title", "v0.0 | stamp", context.parameter_columns(),
-                                       {"EVM": "1.6 %"}, "Description text.")
+        fig, axes = page_module.new_page("03-02", "Module", "Title", "v0.0 | stamp", {"Bits": "12"},
+                                         {"EVM": "1.6 %"}, "Description text.", (1, 2))
         try:
             width, height = fig.get_size_inches()
             self.assertAlmostEqual(width, 11.69, places=2)
             self.assertAlmostEqual(height, 8.27, places=2)
             texts = " ".join(t.get_text() for t in fig.texts)
-            for expected in ("03-2", "Title", "v0.0 | stamp", "EVM", "1.6 %", "Description text."):
+            for expected in ("03-02", "Module", "Title", "v0.0 | stamp", "Bits", "EVM", "1.6 %",
+                             "Description text."):
                 self.assertIn(expected, texts)
-            self.assertIn(ax, fig.axes)
+            self.assertEqual(len(axes), 2)
+            for ax in axes:
+                self.assertIn(ax, fig.axes)
         finally:
             plt.close(fig)
 
@@ -93,24 +98,49 @@ class TestPageTemplate(unittest.TestCase):
         self.assertEqual(numbers, sorted(numbers))
 
 
+def _cheap_page(d, page):
+    fig, ax = page({"Test": "1"}, {"EVM": f"{d['engine'].point('fpga', at='load')['evm']:.3f} %"},
+                   "Cheap test page.", (1, 1))
+    ax[0].plot([0, 1], [0, 1])
+    return fig
+
+
+def _broken_page(d, page):
+    raise RuntimeError("broken on purpose")
+
+
+_fake = types.ModuleType("_fake_report_section")
+_fake.PAGES = [("Test", "Cheap page", _cheap_page), ("Test", "Broken page", _broken_page)]
+sys.modules[_fake.__name__] = _fake
+
+
 class TestFullBuild(unittest.TestCase):
-    """One real build into a temporary folder (runs the whole model, about 30 s)."""
+    """One real build of a two-page test section into a temporary folder (runs the whole model once)."""
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        with contextlib.redirect_stdout(io.StringIO()):
-            cls.folder = build.build_report(Path(cls.tmp.name), False)
+        build.SECTION_MODULES["TEST"] = ("TEST", "TEST SECTION", _fake.__name__)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                cls.folder = build.build_report(Path(cls.tmp.name), False, ["TEST"])
+        finally:
+            del build.SECTION_MODULES["TEST"]
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
     def test_every_page_saved(self):
-        for name, _ in figures.PAGES:
-            path = self.folder / f"{name}.pdf"
-            self.assertTrue(path.is_file(), name)
-            self.assertTrue(path.read_bytes().startswith(b"%PDF"))
+        pages = sorted(p.name for p in (self.folder / "pages").glob("*.pdf"))
+        self.assertEqual(pages, ["TEST-01_Test_Cheap_page.pdf", "TEST-02_Test_Broken_page.pdf"])
+        for name in pages:
+            self.assertTrue((self.folder / "pages" / name).read_bytes().startswith(b"%PDF"))
+
+    def test_broken_page_reported_not_fatal(self):
+        text = (self.folder / "terminal_report.txt").read_text(encoding="utf-8")
+        self.assertIn("TEST-02 Broken page", text)
+        self.assertIn("broken on purpose", text)
 
     def test_combined_report_and_traceability(self):
         self.assertEqual(self.folder.name, "v0.0")
@@ -118,9 +148,37 @@ class TestFullBuild(unittest.TestCase):
         self.assertIn("EVM", (self.folder / "terminal_report.txt").read_text(encoding="utf-8"))
         self.assertEqual((self.folder / "params_snapshot.py").read_text(encoding="utf-8"),
                          Path(params.__file__).read_text(encoding="utf-8"))
+        self.assertTrue((self.folder / "report_config_snapshot.py").is_file())
 
     def test_no_figures_left_open(self):
         self.assertEqual(plt.get_fignums(), [])
+
+
+class TestSectionPlan(unittest.TestCase):
+    """Every report section imports and lists (module, title, function) pages."""
+
+    def test_sections_import_and_number(self):
+        entries = build.plan(list(build.SECTION_MODULES))
+        numbers = [e[0] for e in entries]
+        self.assertEqual(len(numbers), len(set(numbers)))
+        for number, _, module, title, function in entries:
+            self.assertRegex(number, r"^(0[1-5]|FINAL)-\d\d$")
+            self.assertTrue(module and title and callable(function), number)
+
+
+class TestParameterSources(unittest.TestCase):
+    """Every parameter in params.py names its source with a [KIND ...] tag."""
+
+    def test_every_parameter_tagged(self):
+        entries = context.parameter_sources()
+        self.assertGreater(len(entries), 100)
+        untagged = [e["name"] for e in entries if e["kind"] not in context.SOURCE_KINDS]
+        self.assertEqual(untagged, [])
+
+    def test_page_and_markdown(self):
+        self.assertEqual(len(context.source_columns()), 2)
+        markdown = context.source_markdown()
+        self.assertIn("| RRC_ROLLOFF | 0.15 | Standard | EN 300 429 cl. 9 |", markdown)
 
 
 if __name__ == "__main__":

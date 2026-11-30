@@ -2,6 +2,7 @@
 
 from importlib import import_module
 import inspect
+import re
 import unittest
 from unittest import mock
 
@@ -77,7 +78,9 @@ class TestVisualization(unittest.TestCase):
             self.r["if_samples"], self.fpga["if_samples"], params.SAMPLE_RATE, self.fs,
             params.SPECTRUM_RBW_HZ, len(self.r["rrc_coefficients"]), 2e-6)
         self.check(fig, 3, 3)
-        self.assertIn("SNR 61.4 dB", fig._suptitle.get_text())
+        # 62.3 dB for the baseline record (DDS 12-bit LUT limit, 14-bit AD9744 output); +-0.5 dB for other PRBS data
+        snr = float(re.search(r"SNR ([\d.]+) dB", fig._suptitle.get_text()).group(1))
+        self.assertAlmostEqual(snr, 62.3, delta=0.5)
 
     def test_4_dac_transfer(self):
         fig = visualization.plot_dac_transfer(

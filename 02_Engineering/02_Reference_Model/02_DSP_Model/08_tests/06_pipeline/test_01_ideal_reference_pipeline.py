@@ -18,10 +18,15 @@ import params
 _pipeline = import_module("06_pipeline")
 run_ideal_reference_pipeline = _pipeline.run_ideal_reference_pipeline
 compute_spectrum = import_module("05_measurement_instruments").compute_spectrum
-qam16_gray_demapping = import_module("01_ideal_reference").qam16_gray_demapping
+_ideal = import_module("01_ideal_reference")
+qam16_en300429_demapping = _ideal.qam16_en300429_demapping
+differential_decode = _ideal.differential_decode
 
-# Gray table per axis, written independently of the DSP module
-AXIS_LEVEL = {(0, 0): -3, (0, 1): -1, (1, 1): 1, (1, 0): 3}
+# EN 300 429 Fig. 7, written independently of the DSP module: row = Q (+3 ... -3), column = I (-3 ... +3)
+_FIG7 = {+3: "1011 1001 0010 0011", +1: "1010 1000 0000 0001",
+         -1: "1101 1100 0100 0110", -3: "1111 1110 0101 0111"}
+FIG7_POINT = {tuple(int(c) for c in w): complex(i, q)
+              for q, row in _FIG7.items() for i, w in zip((-3, -1, 1, 3), row.split())}
 LEVELS = np.array([-3, -1, 1, 3])
 
 
@@ -84,11 +89,10 @@ class TestEndToEnd(unittest.TestCase):
             self.assertEqual(len(r[key]), len(r["if_samples"]))
 
     def test_symbols_follow_bits(self):
-        bits = self.r["bits"]
-        expected = np.array([
-            AXIS_LEVEL[tuple(bits[k:k + 2])] + 1j * AXIS_LEVEL[tuple(bits[k + 2:k + 4])]
-            for k in range(0, len(bits), 4)
-        ])
+        # Differential coding is undone by the decoder; the map follows Fig. 7
+        encoded = self.r["encoded_bits"]
+        self.assertEqual(differential_decode(encoded), self.r["bits"])
+        expected = np.array([FIG7_POINT[tuple(encoded[k:k + 4])] for k in range(0, len(encoded), 4)])
         np.testing.assert_array_equal(self.r["symbols"], expected)
         np.testing.assert_allclose(self.r["normalized_symbols"] * np.sqrt(10), expected, atol=1e-12)
 
@@ -144,7 +148,8 @@ class TestEndToEnd(unittest.TestCase):
         f_bb, db_bb = self.r["baseband_frequencies"], self.r["baseband_spectrum_db"]
         f_if, db_if = self.r["if_frequencies"], self.r["if_spectrum_db"]
         step = f_bb[1] - f_bb[0]
-        band = np.abs(f_bb) <= self.bandwidth
+        # in band and within 40 dB of the peak (deep notches see the other sideband's tail)
+        band = (np.abs(f_bb) <= self.bandwidth) & (db_bb > np.max(db_bb) - 40)
         shift = int(round(self.fc / step))
         moved = np.flatnonzero(band) + shift
         np.testing.assert_allclose(f_if[moved], f_bb[band] + self.fc, atol=1e-3)
@@ -166,11 +171,12 @@ class TestEndToEnd(unittest.TestCase):
         # 2. EVM: only residual ISI of the 8-symbol RRC pair (measured 1.6 %)
         self.assertLess(evm_percent(received, s), 3.0)
 
-        # 3. Nearest-level decisions and Gray demapping give the original bits
+        # 3. Nearest-level decisions, EN 300 429 demapping and differential decoding give the original bits
         scaled = received * np.sqrt(10)
         i_levels = LEVELS[np.argmin(np.abs(scaled.real[:, None] - LEVELS), axis=1)]
         q_levels = LEVELS[np.argmin(np.abs(scaled.imag[:, None] - LEVELS), axis=1)]
-        recovered_bits = qam16_gray_demapping(i_levels.tolist(), q_levels.tolist())
+        recovered_bits = differential_decode(
+            qam16_en300429_demapping(i_levels.tolist(), q_levels.tolist()))
         self.assertEqual(recovered_bits, self.r["bits"])
 
     def test_symbol_timing_at_total_filter_delay(self):

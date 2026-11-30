@@ -12,10 +12,14 @@ _analog = import_module("04_analog_output")
 convert_dac_output = import_module("03_physical_dac").convert_dac_output
 
 FS_A = 800e6
-FILTER = dict(filter_type="butter", filter_order=5, filter_cutoff_hz=15e6,
+FILTER = dict(filter_lc=None, transformer_turns_ratio=None, transformer_insertion_loss_db=None,
+              transformer_low_corner_hz=None, transformer_high_corner_hz=None, filter_type="butter", filter_order=5, filter_cutoff_hz=15e6,
               filter_ripple_db=None, filter_stopband_db=None)
+NO_LIMITS_NO_CABLE = dict(amp_bandwidth_hz=None, amp_slew_rate_v_per_s=None, amp_current_limit_a=None,
+                          cable_length_m=None, cable_impedance_ohm=50.0, cable_velocity_factor=0.66,
+                          cable_loss_db_100m_sqrt_mhz=1.39, cable_loss_db_100m_per_mhz=0.021)
 NOISE_OFF = dict(opamp_voltage_noise_v_rthz=None, opamp_current_noise_a_rthz=None,
-                 source_resistance_ohm=25.0, temperature_k=290.0, noise_seed=1)
+                 source_resistance_ohm=25.0, temperature_k=290.0, noise_seed=1, **NO_LIMITS_NO_CABLE)
 NOISE_ON = dict(NOISE_OFF, opamp_voltage_noise_v_rthz=4e-9, opamp_current_noise_a_rthz=2.5e-12)
 STAGE = dict(NOISE_OFF, buffer_enabled=True, voltage_gain=2.0, voltage_min_v=-2.5,
              voltage_max_v=2.5, output_impedance_ohm=50.0, load_impedance_ohm=50.0)
@@ -94,6 +98,22 @@ class TestAnalogOutputPipeline(unittest.TestCase):
         signature = inspect.signature(run_analog_output_pipeline)
         self.assertTrue(all(p.default is inspect.Parameter.empty
                             for p in signature.parameters.values()))
+
+
+    def test_matched_cable_and_new_planes(self):
+        # 100 m matched RG-58 at 5 MHz: half voltage and 3.213 dB line loss on the load
+        r0 = run_analog_output_pipeline(electrical(X), FS_A, **dict(FILTER, **STAGE))
+        r = run_analog_output_pipeline(electrical(X), FS_A, **{**FILTER, **STAGE, "cable_length_m": 100.0})
+        loss = 20 * np.log10(np.std(r["load_clean"][4000:]) / np.std(r0["load_clean"][4000:]))
+        self.assertAlmostEqual(loss, -3.213, delta=0.05)
+        self.assertGreater(r["cable_delay_s"], 500e-9)
+        np.testing.assert_allclose(r["amplifier"], r0["amplifier"])
+        self.assertEqual(r["cable_input"].size, X.size)
+
+    def test_amplifier_limits_wired(self):
+        r = run_analog_output_pipeline(electrical(X), FS_A, **{**FILTER, **STAGE, "amp_current_limit_a": 1e-3})
+        self.assertGreater(r["current_limited_samples"], 0)
+        self.assertLessEqual(np.max(np.abs(r["amplifier"])), 1e-3 * 100.0 + 1e-12)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Command line: py -m 07_graph_report [--major]"""
+"""Command line: py -m 07_graph_report [--major] [--sections 01,03] | --filters"""
 
 import sys
 from importlib import import_module
@@ -11,4 +11,11 @@ _report = import_module("07_graph_report")
 build_report, GRAPHS_DIR = _report.build_report, _report.GRAPHS_DIR    # noqa: E402
 
 if __name__ == "__main__":
-    build_report(GRAPHS_DIR, new_major="--major" in sys.argv[1:])
+    arguments = sys.argv[1:]
+    sections = None
+    if "--sections" in arguments:
+        sections = arguments[arguments.index("--sections") + 1].split(",")
+    if "--filters" in arguments:     # one PDF per board filter variant
+        import_module("07_graph_report.16_filter_reports").build_filter_reports(GRAPHS_DIR.parent / "Filter_Reports")
+    else:
+        build_report(GRAPHS_DIR, new_major="--major" in arguments, sections=sections)

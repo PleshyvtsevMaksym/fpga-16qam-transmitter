@@ -30,7 +30,7 @@ class TestFpgaBoard(unittest.TestCase):
     def test_nexys_a7_clock_is_dac_clock(self):
         self.assertEqual(params.FPGA_BOARD, "Digilent Nexys A7-100T")
         self.assertTrue(params.FPGA_PART.startswith("XC7A100T"))
-        self.assertEqual(params.FPGA_CLOCK_HZ, params.SAMPLE_RATE)
+        self.assertEqual(params.FPGA_CLOCK_HZ % params.SAMPLE_RATE, 0)     # DAC clock = FPGA clock / integer
 
     def test_dac_interface_fits_pmods(self):
         self.assertGreaterEqual(params.FPGA_DAC_INTERFACE_PINS, params.DAC_BITS + 1)
@@ -59,8 +59,13 @@ class TestHardwareParameters(unittest.TestCase):
         self.assertEqual(offsets.shape, levels.shape)
         self.assertTrue(np.all(np.diff(offsets) > 0))
         self.assertTrue(np.all(np.diff(levels) <= 0))      # phase noise falls with offset
-        # Jitter and mask are the same clock: only one may be active
-        self.assertIsNone(params.CLOCK_JITTER_RMS)
+        # Jitter and mask are the same clock. Both may be on (DSP-011) only while the
+        # mask adds less than 0.1 % of the jitter power, so the double count is negligible
+        if params.CLOCK_JITTER_RMS is not None:
+            f = np.logspace(2, np.log10(params.SAMPLE_RATE / 2), 4000)
+            level = np.interp(np.log10(f), np.log10(offsets), levels)
+            mask_jitter = np.sqrt(np.trapezoid(2 * 10 ** (level / 10), f)) / (2 * np.pi * params.SAMPLE_RATE)
+            self.assertLess(mask_jitter ** 2, 1e-3 * params.CLOCK_JITTER_RMS ** 2)
 
     def test_output_dynamics(self):
         self.assertIsInstance(params.ANALOG_OVERSAMPLING, int)

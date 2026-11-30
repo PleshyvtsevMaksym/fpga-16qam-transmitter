@@ -20,7 +20,7 @@ OFF = dict(full_scale=1.0, dac_bits=None, dac_backoff_db=0.0, dac_hd2_dbc=None,
            dac_glitch_duration_s=2e-9, dac_settling_time_s=None, dac_settling_accuracy=1e-3,
            dac_nsd_dbfs_hz=None, dac_output_type="voltage", dac_output_full_scale_v=0.5,
            dac_output_midscale_v=0.0, dac_current_mode=None, dac_full_scale_current_a=None,
-           dac_iv_transimpedance_ohm=None, dac_iv_bias_v=None, seed=1)
+           dac_iv_transimpedance_ohm=None, dac_iv_bias_v=None, seed=1, dac_supply=None)
 
 ALL = {**OFF, "dac_bits": 12, "dac_hd2_dbc": -70.0, "dac_hd3_dbc": -75.0,
        "dac_offset_error_pct_fsr": 0.1, "dac_gain_error_pct_fsr": 1.0,
@@ -34,7 +34,7 @@ class TestPhysicalDacPipeline(unittest.TestCase):
     def test_keys_rates_and_lengths(self):
         r = run_physical_dac_pipeline(X, FS, **ALL)
         self.assertEqual(set(r), {"full_scale", "analog_sampling_rate", "quantized", "static",
-                                  "clocked", "held", "glitched", "output", "electrical"})
+                                  "clocked", "held", "glitched", "output", "electrical", "supply"})
         self.assertEqual(r["analog_sampling_rate"], 4 * FS)
         for key in ("quantized", "static", "clocked"):
             self.assertEqual(len(r[key]), len(X), msg=key)

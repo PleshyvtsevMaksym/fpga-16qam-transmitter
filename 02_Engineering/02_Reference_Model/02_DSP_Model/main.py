@@ -50,7 +50,7 @@ NOISE_SNR_LIST = [30, 20, 10, 5]
 
 # DAC noise density sweep (dBFS/Hz) for the EVM vs NSD figure
 EVM_NSD_SWEEP = np.arange(-160, -75, 5)
-EVM_LIMIT_PERCENT = 12.5          # LTE 16-QAM transmitter limit (3GPP TS 36.104)
+EVM_LIMIT_PERCENT = params.EVM_TARGET_PCT   # MER 28.2 dB = 3.89 % (EN 300 429, SYS-012)
 
 
 def main():
@@ -173,7 +173,7 @@ DAC_SETTINGS = ("full_scale", "dac_bits", "dac_backoff_db", "dac_hd2_dbc", "dac_
                 "dac_glitch_impulse_vs", "dac_glitch_duration_s", "dac_settling_time_s",
                 "dac_settling_accuracy", "dac_nsd_dbfs_hz", "dac_output_type",
                 "dac_output_full_scale_v", "dac_output_midscale_v", "dac_current_mode",
-                "dac_full_scale_current_a", "dac_iv_transimpedance_ohm", "dac_iv_bias_v", "seed")
+                "dac_full_scale_current_a", "dac_iv_transimpedance_ohm", "dac_iv_bias_v", "seed", "dac_supply")
 
 
 def hardware_settings(fpga):
@@ -207,6 +207,7 @@ def hardware_settings(fpga):
         dac_iv_transimpedance_ohm=params.DAC_IV_TRANSIMPEDANCE_OHM,
         dac_iv_bias_v=params.DAC_IV_BIAS_V,
         seed=params.NOISE_SEED,
+        dac_supply=params.DAC_SUPPLY,
         filter_type=params.RECON_FILTER_TYPE,
         filter_order=params.RECON_FILTER_ORDER,
         filter_cutoff_hz=params.RECON_FILTER_CUTOFF_HZ,
@@ -223,6 +224,19 @@ def hardware_settings(fpga):
         source_resistance_ohm=params.OUTPUT_SOURCE_RESISTANCE_OHM,
         temperature_k=params.ANALOG_TEMPERATURE_K,
         noise_seed=None if params.NOISE_SEED is None else params.NOISE_SEED + 100,
+        amp_bandwidth_hz=params.OUTPUT_AMP_BANDWIDTH_HZ,
+        amp_slew_rate_v_per_s=params.OUTPUT_AMP_SLEW_RATE_V_PER_S,
+        amp_current_limit_a=params.OUTPUT_AMP_CURRENT_LIMIT_A,
+        cable_length_m=params.CABLE_LENGTH_M,
+        cable_impedance_ohm=params.CABLE_IMPEDANCE_OHM,
+        cable_velocity_factor=params.CABLE_VELOCITY_FACTOR,
+        cable_loss_db_100m_sqrt_mhz=params.CABLE_LOSS_DB_100M_SQRT_MHZ,
+        cable_loss_db_100m_per_mhz=params.CABLE_LOSS_DB_100M_PER_MHZ,
+        filter_lc=params.RECON_LC,
+        transformer_turns_ratio=params.TRANSFORMER_TURNS_RATIO,
+        transformer_insertion_loss_db=params.TRANSFORMER_INSERTION_LOSS_DB,
+        transformer_low_corner_hz=params.TRANSFORMER_LOW_CORNER_HZ,
+        transformer_high_corner_hz=params.TRANSFORMER_HIGH_CORNER_HZ,
     )
 
 
@@ -339,6 +353,8 @@ def hardware_label():
 def filter_label():
     """Reconstruction filter in one line, e.g. "butter 5th order, 15 MHz"."""
 
+    if params.RECON_LC_VARIANT is not None:
+        return f"board LC ladder ({params.RECON_LC_VARIANT})"
     if params.RECON_FILTER_TYPE is None:
         return "none"
     return (f"{params.RECON_FILTER_TYPE} {params.RECON_FILTER_ORDER}th order, "

@@ -96,8 +96,8 @@ class TestGrayMappingExtra(unittest.TestCase):
         self.assertEqual(len(q_symbols), 100)
 
     def test_prbs_over_4_periods_uses_all_16_symbols_equally(self):
-        # 4 * (2^15 - 1) bits: every 4-bit word appears 2^11 times, the inverted
-        # all-zero state word (1111) once less
+        # 4 * (2^15 - 1) bits: every 4-bit word appears 2^11 times, the all-zero
+        # word (0000, never a full LFSR state) once less
         bits = prbs15_generator(4 * (2 ** 15 - 1))
         i_symbols, q_symbols = qam16_gray_mapping(bits)
         counts = {}
@@ -105,7 +105,7 @@ class TestGrayMappingExtra(unittest.TestCase):
             counts[pair] = counts.get(pair, 0) + 1
         self.assertEqual(len(counts), 16)
         self.assertEqual(sorted(set(counts.values())), [2047, 2048])
-        self.assertEqual(counts[(1, 1)], 2047)    # bits 11 11
+        self.assertEqual(counts[(-3, -3)], 2047)  # bits 00 00
 
     def test_input_not_modified(self):
         bits = [0, 1, 1, 0]

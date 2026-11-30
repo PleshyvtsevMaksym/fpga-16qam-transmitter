@@ -31,10 +31,11 @@ from params import (
     DAC_BACKOFF_DB,
 )
 
-# Same PRBS, Gray mapping and RRC design as the reference (integer logic in the FPGA)
+# Same PRBS, differential coding, EN 300 429 mapping and RRC design as the reference (integer logic in the FPGA)
 _ideal = import_module("01_ideal_reference")
 prbs15_generator = _ideal.prbs15_generator
-qam16_gray_mapping = _ideal.qam16_gray_mapping
+differential_encode = _ideal.differential_encode
+qam16_en300429_mapping = _ideal.qam16_en300429_mapping
 normalize_symbols = _ideal.normalize_symbols
 design_rrc = _ideal.design_rrc
 
@@ -52,7 +53,7 @@ def run_bit_true_fpga_pipeline():
 
     Same chain as the ideal model, every value with its width from params (4).
     The DAC codes are the golden reference for the HDL testbench:
-        bits -> Gray levels +-1, +-3 -> zero insertion -> FIR (FPGA_COEF_BITS)
+        bits -> differential coding -> EN 300 429 levels +-1, +-3 -> zero insertion -> FIR (FPGA_COEF_BITS)
         -> round / saturate to FPGA_FIR_OUT_BITS -> DDS cos/sin -> I*cos - Q*sin
         -> constant gain to DAC_BITS codes with DAC_BACKOFF_DB back-off
     The division by sqrt(10) has no block: it is absorbed in the output gain.
@@ -70,9 +71,9 @@ def run_bit_true_fpga_pipeline():
 
     sps = SAMPLES_PER_SYMBOL
 
-    # 1. Bits and Gray mapping: levels +-1, +-3 are already integers
+    # 1. Bits, differential coding and EN 300 429 mapping: levels +-1, +-3 are already integers
     bits = prbs15_generator(NUM_BITS)
-    map_i, map_q = qam16_gray_mapping(bits)
+    map_i, map_q = qam16_en300429_mapping(differential_encode(bits))
     symbols_i = np.asarray(map_i).astype(np.int64)
     symbols_q = np.asarray(map_q).astype(np.int64)
     symbol_bits = required_bits(int(np.max(np.abs(np.concatenate([symbols_i, symbols_q])))))

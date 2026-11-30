@@ -11,6 +11,7 @@ Physical order, every step takes datasheet values:
       -> 05 phase noise             oscillator L(f) mask
       -> 06 output dynamics         ZOH -> glitches -> settling (Fs_a = M * Fs)
       -> 07 DAC output noise        NSD in dBFS/Hz              (Fs_a)
+      -> 09 supply                  +3V3 -> ferrite + C -> AVDD (DC check), ripple via PSRR
       -> 08 analog output           model units -> V or A at the pins
       = DAC electrical output on the analog grid (goes to 04 analog output)
 """
@@ -29,6 +30,7 @@ add_clock_phase_noise = _dac.add_clock_phase_noise
 apply_zero_order_hold = _dac.apply_zero_order_hold
 add_dac_glitches = _dac.add_dac_glitches
 apply_settling = _dac.apply_settling
+apply_supply_ripple = _dac.apply_supply_ripple
 add_dac_noise = _dac.add_dac_noise
 convert_dac_output = _dac.convert_dac_output
 
@@ -62,7 +64,8 @@ def run_physical_dac_pipeline(
     dac_full_scale_current_a: float | None,
     dac_iv_transimpedance_ohm: float | None,
     dac_iv_bias_v: float | None,
-    seed: int | None
+    seed: int | None,
+    dac_supply: dict | None
 ) -> dict:
     """
     Turn FPGA output samples into the output of a real DAC.
@@ -107,6 +110,9 @@ def run_physical_dac_pipeline(
         03-08 I/V conversion gain (ohm) and DC bias (V); None = output stays a current.
     seed : int or None
         Base random seed (each random effect gets seed + k).
+    dac_supply : dict or None
+        03-09 apply_supply_ripple keyword arguments (supply_v, load_a, ripple_v, ripple_hz,
+        psrr_pct_fsr_per_v, ferrite_*, capacitors); None = ideal supply.
 
     Returns
     -------
@@ -114,7 +120,8 @@ def run_physical_dac_pipeline(
         Signal after every step ("quantized", "static", "clocked" at Fs;
         "held", "glitched", "output" at Fs_a, in model units),
         "electrical" (03-08 dict: "signal" in V or A, "unit", "full_scale",
-        "dc_level", pin currents), "analog_sampling_rate", "full_scale".
+        "dc_level", pin currents), "analog_sampling_rate", "full_scale",
+        "supply" (03-09: "avdd_v", "avdd_ripple_v", "error_dbfs"; None = ideal supply).
     """
 
     # 0. Separate random streams for the random effects
@@ -167,6 +174,13 @@ def run_physical_dac_pipeline(
         signal, dac_nsd_dbfs_hz, full_scale, analog_rate, effect_seed(1),
     )
 
+    # 5b. Supply: AVDD DC check and the +3V3 ripple through ferrite, capacitors and PSRR
+    supply = None
+    if dac_supply is not None:
+        supply = apply_supply_ripple(signal, full_scale, analog_rate, **dac_supply)
+        signal = supply["signal"]
+        supply = {k: v for k, v in supply.items() if k != "signal"}
+
     # 6. Electrical output: volts or amperes at the DAC pins (pure scaling,
     #    every impairment above is already in the signal)
     electrical = convert_dac_output(
@@ -184,4 +198,5 @@ def run_physical_dac_pipeline(
         "glitched": glitched,       # 06 glitches, Fs_a
         "output": signal,           # 06 settling + 07 noise, Fs_a (model units)
         "electrical": electrical,   # 08 V or A at the DAC pins, Fs_a
+        "supply": supply,           # 09 AVDD DC / ripple
     }

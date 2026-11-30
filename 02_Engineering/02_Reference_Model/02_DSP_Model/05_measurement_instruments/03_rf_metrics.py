@@ -108,7 +108,7 @@ def compute_aclr(
     channel_spacing: float
 ) -> dict:
     """
-    Measure the adjacent channel leakage ratio (ACLR), as in the LTE standard.
+    Measure the adjacent channel leakage ratio (ACLR) of the channel against its neighbours.
 
     The channel power is integrated over the occupied bandwidth around fc:
         P_ch = band power [fc - BW/2, fc + BW/2]

@@ -30,7 +30,7 @@ except ImportError:
 _instruments = import_module("05_measurement_instruments")
 compute_spectrum = _instruments.compute_spectrum
 compute_psd = _instruments.compute_psd
-qam16_gray_demapping = import_module("01_ideal_reference").qam16_gray_demapping
+qam16_en300429_demapping = import_module("01_ideal_reference").qam16_en300429_demapping
 add_awgn = import_module("04_analog_output").add_awgn
 
 # Okabe-Ito colour-blind safe palette, one colour per chain step
@@ -98,7 +98,7 @@ def _mark_band(ax, center_mhz, half_band_mhz):
 
 def plot_constellation(normalized_symbols: np.ndarray):
     """
-    Plot the Gray-coded 16-QAM alphabet at Es = 1 with its bit labels.
+    Plot the EN 300 429 16-QAM alphabet at Es = 1 with its bit labels (Ik Qk b1 b0).
 
     Parameters
     ----------
@@ -106,17 +106,17 @@ def plot_constellation(normalized_symbols: np.ndarray):
         Symbols normalized to Es = 1.
     """
 
-    # 1. Distinct points and their Gray labels (integer levels = point * sqrt(10))
+    # 1. Distinct points and their EN 300 429 labels (integer levels = point * sqrt(10))
     points = np.unique(normalized_symbols)
     levels = np.array([-3, -1, 1, 3]) / np.sqrt(10)
 
     fig, ax = plt.subplots(figsize=(4.8, 4.6))
-    fig.suptitle("1  Symbol mapping: Gray-coded 16-QAM (Es = 1)")
+    fig.suptitle("1  Symbol mapping: EN 300 429 16-QAM (Es = 1)")
 
     ax.scatter(points.real, points.imag, s=40, color=FPGA_COLOR, zorder=3)
     for point in points:
         integer = np.rint(point * np.sqrt(10))
-        bits = qam16_gray_demapping([int(integer.real)], [int(integer.imag)])
+        bits = qam16_en300429_demapping([int(integer.real)], [int(integer.imag)])
         ax.annotate("".join(str(b) for b in bits), (point.real, point.imag),
                     textcoords="offset points", xytext=(0, 7), ha="center", fontsize=7)
 
@@ -649,7 +649,7 @@ def plot_evm_sweep(
     ax.semilogy(x_values, evm_measured, "o", color=TX_COLOR, markersize=4,
                 label="model (VSA)")
     ax.axhline(evm_limit, color=OUTPUT_COLOR, linestyle="--",
-               label=f"requirement {evm_limit} %")
+               label=f"requirement {evm_limit:.1f} %")
     ax.set_xlabel(x_label)
     ax.set_ylabel("EVM (%)")
     ax.legend(loc="upper left")

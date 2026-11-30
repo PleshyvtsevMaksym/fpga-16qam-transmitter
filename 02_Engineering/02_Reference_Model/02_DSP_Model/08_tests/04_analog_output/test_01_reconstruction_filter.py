@@ -1,11 +1,16 @@
-"""04-01 tests: reconstruction filter (gain, cutoff, stopband, causality, inputs)."""
+"""04-01 tests: reconstruction filter (prototype: gain, cutoff, stopband, causality, inputs; board LC ladder)."""
 
 import unittest
 from importlib import import_module
 
 import numpy as np
 
-apply_reconstruction_filter = import_module("04_analog_output").apply_reconstruction_filter
+import params
+
+_analog = import_module("04_analog_output")
+apply_reconstruction_filter = _analog.apply_reconstruction_filter
+lc_ladder_response = _analog.lc_ladder_response
+apply_lc_ladder_filter = _analog.apply_lc_ladder_filter
 
 FS_A = 800e6
 FC = 15e6
@@ -122,6 +127,84 @@ class TestReconstructionFilter(unittest.TestCase):
         self.assertIn("I/V", str(error.exception))
         with self.assertRaises(ValueError):
             apply_reconstruction_filter(x, "mV", FS_A, "butter", 5, FC, None, None)
+
+
+
+# ------------------------------------------------------------------ board LC ladder
+
+FS_A_LC = 800e6
+IDEAL = dict(source_ohm=49.8, load_ohm=50.0, inductor_dcr_ohm=None, inductor_srf_hz=None, capacitor_esl_h=None)
+REAL = dict(IDEAL, inductor_dcr_ohm={"L2": 1.47, "L4": 1.47}, inductor_srf_hz={"L2": 375e6, "L4": 375e6},
+            capacitor_esl_h=0.5e-9)     # 1008CS-681 datasheet
+# Filter-only attenuation at 45 / 55 MHz re 5 MHz from 06_Notes/Reconstruction_Filter_Candidates.md
+TABLE = {"Butterworth": (46.8, 55.5), "Chebyshev 0.1 dB": (52.9, 62.1), "Bessel": (28.6, 36.6),
+         "Elliptic 0.1/50": (56.6, 51.1)}
+
+
+def att_db(values, f, **kw):
+    h = lc_ladder_response(np.array([5e6, f]), values, **{**IDEAL, **kw})
+    return float(20 * np.log10(abs(h[0] / h[1])))
+
+
+def tone_gain(values, f, **kw):
+    n = np.arange(60000)
+    x = np.sin(2 * np.pi * f / FS_A_LC * n)
+    y = apply_lc_ladder_filter(x, "V", FS_A_LC, values, **{**IDEAL, **kw})
+    return np.sqrt(np.mean(y[30000:] ** 2) / np.mean(x[30000:] ** 2))
+
+
+class TestLcLadder(unittest.TestCase):
+
+    def test_dc_gain_is_one(self):
+        for v in params.RECON_LC_VARIANTS.values():
+            self.assertAlmostEqual(abs(lc_ladder_response(np.array([1.0]), v, **IDEAL)[0]), 1.0, places=3)
+
+    def test_matches_bom_table(self):
+        for name, (a45, a55) in TABLE.items():
+            v = params.RECON_LC_VARIANTS[name]
+            self.assertAlmostEqual(att_db(v, 45e6), a45, delta=0.5)
+            self.assertAlmostEqual(att_db(v, 55e6), a55, delta=0.5)
+
+    def test_butterworth_minus_3_db_near_15_mhz(self):
+        v = params.RECON_LC_VARIANTS["Butterworth"]
+        f = np.linspace(10e6, 20e6, 10001)
+        mag = np.abs(lc_ladder_response(f, v, **IDEAL))
+        self.assertAlmostEqual(f[np.argmax(mag < 1 / np.sqrt(2))] / 1e6, 15.3, delta=0.2)
+
+    def test_digital_matches_analog(self):
+        v = params.RECON_LC_VARIANTS["Chebyshev 0.1 dB"]
+        for f in (5e6, 50e6):
+            ana = abs(lc_ladder_response(np.array([f]), v, **REAL)[0])
+            self.assertAlmostEqual(20 * np.log10(tone_gain(v, f, **REAL) / ana), 0.0, delta=0.1)
+
+    def test_inductor_loss_lowers_gain(self):
+        v = params.RECON_LC_VARIANTS["Butterworth"]
+        lossless = abs(lc_ladder_response(np.array([5e6]), v, **IDEAL)[0])
+        lossy = abs(lc_ladder_response(np.array([5e6]), v, **{**IDEAL, "inductor_dcr_ohm": {"L2": 1.61, "L4": 1.61}})[0])
+        self.assertLess(lossy, lossless)
+
+    def test_invalid_inputs(self):
+        v = params.RECON_LC_VARIANTS["Butterworth"]
+        x = np.zeros(100)
+        with self.assertRaises(ValueError):
+            apply_lc_ladder_filter(x, "A", FS_A_LC, v, **IDEAL)
+        with self.assertRaises(ValueError):
+            apply_lc_ladder_filter(x, "V", FS_A_LC, {"C1": 1e-12}, **IDEAL)
+        with self.assertRaises(ValueError):
+            apply_lc_ladder_filter(x, "V", FS_A_LC, dict(v, C3=-1.0), **IDEAL)
+        with self.assertRaises(ValueError):
+            apply_lc_ladder_filter(x, "V", FS_A_LC, v, **IDEAL, prewarp_hz=500e6)
+        with self.assertRaises(ValueError):
+            apply_lc_ladder_filter(x, "V", FS_A_LC, v, **{**IDEAL, "inductor_srf_hz": {"L2": 3e8}})
+
+    def test_srf_sets_self_resonance(self):
+        # Ideal 820 nH with SRF 350 MHz: C_self = 1 / ((2 pi SRF)^2 L), the series branch blocks at SRF
+        v = dict(params.RECON_LC_VARIANTS["Butterworth"])
+        srf = {"L2": 350e6, "L4": 350e6}
+        h = abs(lc_ladder_response(np.array([200e6, 350e6]), v, **{**IDEAL, "inductor_srf_hz": srf}))
+        h0 = abs(lc_ladder_response(np.array([200e6, 350e6]), v, **IDEAL))
+        self.assertNotAlmostEqual(h[0], h0[0], places=6)
+
 
 
 if __name__ == "__main__":

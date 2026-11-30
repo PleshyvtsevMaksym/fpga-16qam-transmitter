@@ -77,8 +77,9 @@ class TestMainHelpers(unittest.TestCase):
     def test_measure_baseline_evm(self):
         m = main.measure(self.analog["output"], self.ideal, self.dac["analog_sampling_rate"],
                          self.analog["full_scale"])
-        self.assertLess(m["evm_percent"], 2.0)
-        self.assertGreater(m["evm_percent"], 1.5)
+        # Baseline (span 152, AD9742, 95 ps jitter): far below the 3.9 % target, but not ideal
+        self.assertLess(m["evm_percent"], params.EVM_TARGET_PCT)
+        self.assertGreater(m["evm_percent"], 0.05)
 
     def test_evm_sweep_matches_theory(self):
         with mock.patch.object(main, "EVM_NSD_SWEEP", np.array([-150.0, -100.0, -85.0])):

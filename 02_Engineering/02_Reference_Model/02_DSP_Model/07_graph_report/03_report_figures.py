@@ -16,12 +16,14 @@ import numpy as np
 
 import params
 
+T = import_module("07_graph_report.06_plot_tools")
+
 _instruments = import_module("05_measurement_instruments")
 compute_psd = _instruments.compute_psd
 compute_aclr = _instruments.compute_aclr
 compute_waveform_metrics = _instruments.compute_waveform_metrics
 compute_spectrum = _instruments.compute_spectrum
-qam16_gray_demapping = import_module("01_ideal_reference").qam16_gray_demapping
+qam16_en300429_demapping = import_module("01_ideal_reference").qam16_en300429_demapping
 
 IDEAL = "#000000"
 FPGA = "#0072B2"
@@ -80,21 +82,21 @@ def _decision_lines(ax):
 def page_constellation(d, page):
     s = d["r"]["normalized_symbols"]
     points = np.unique(s)
-    fig, ax = page("01-1", "Gray-coded 16-QAM constellation (ideal)", {
+    fig, ax = page("01-1", "EN 300 429 16-QAM constellation (ideal)", {
         "Points": "16",
         "Es of sent symbols": f"{np.mean(np.abs(s) ** 2):.4f}",
         "Levels per axis": "+-1, +-3 / sqrt(10)",
         "Min. distance": f"{2 / np.sqrt(10):.4f}",
         "Peak / average": f"{10 * np.log10(np.max(np.abs(points) ** 2)):.2f} dB",
         "Symbols sent": f"{len(s)}",
-    }, "Alphabet of the transmitter after normalization to Es = 1. Each point carries 4 bits "
-       "b0 b1 b2 b3 (b0 b1 select I, b2 b3 select Q); neighbouring points differ in one bit "
-       "(Gray code), so a symbol error near a decision boundary costs one bit. Dashed lines are "
-       "the decision boundaries used by the analyzer. Depends on: mapping table, QAM_AVG_ENERGY.")
+    }, "Alphabet of the transmitter after normalization to Es = 1 (EN 300 429 Fig. 7). Each point carries "
+       "4 bits Ik Qk b1 b0: the differentially coded MSBs Ik Qk pick the quadrant, b1 b0 the point in it; "
+       "quadrants 2 ... 4 are quadrant 1 rotated by 90 degree steps. Dashed lines are the decision "
+       "boundaries used by the analyzer. Depends on: mapping table, QAM_AVG_ENERGY.")
     ax.scatter(points.real, points.imag, s=45, color=FPGA, zorder=3)
     for point in points:
         level = np.rint(point * np.sqrt(10))
-        bits = qam16_gray_demapping([int(level.real)], [int(level.imag)])
+        bits = qam16_en300429_demapping([int(level.real)], [int(level.imag)])
         ax.annotate("".join(map(str, bits)), (point.real, point.imag),
                     textcoords="offset points", xytext=(0, 8), ha="center", fontsize=8)
     _decision_lines(ax)
@@ -281,10 +283,10 @@ def page_fpga_error(d, page):
     error = (fpga - ideal) / lsb
     n = _window(d, 2000)
     fig, ax = page("02-2", "Fixed-point error: bit-true FPGA - ideal", {
-        "SNR vs ideal": f"{_snr_db(ideal, fpga):.1f} dB",
+        "SNR vs ideal": f"{_snr_db(ideal, fpga):.1f} dB in {params.SAMPLE_RATE / 2e6:g} MHz (Fs/2)",
         "RMS error": f"{np.sqrt(np.mean(error ** 2)):.3f} LSB",
         "Max error": f"{np.max(np.abs(error)):.3f} LSB",
-        "12-bit ideal SNR": f"{6.02 * params.DAC_BITS + 1.76:.1f} dB (full-scale sine)",
+        "12-bit ideal SNR": f"{6.02 * params.DAC_BITS + 1.76:.1f} dB (full-scale sine, in Fs/2)",
     }, "Difference between the bit-true FPGA output and the floating-point reference, in DAC "
        "LSB. It contains coefficient quantization, FIR rounding, DDS phase truncation (LUT "
        "address width) and the final rounding to DAC codes. An error below about 0.5 LSB RMS "
@@ -321,7 +323,7 @@ def page_fpga_error_spectrum(d, page):
     f, psd_e = _psd(d["fpga"]["if_samples"] - d["r"]["if_samples"], params.SAMPLE_RATE, d)
     fc = d["fc"] / 1e6
     spurs = {f"Spur {k * fc:g} MHz": f"{np.max(psd_e[np.abs(f - k * fc) < 0.5]):.1f} dBFS/Hz"
-             for k in (3, 5, 7, 9)}
+             for k in (3, 5, 7, 9) if k * fc < f[-1]}
     fig, ax = page("02-4", "FPGA fixed-point error spectrum (FPGA - ideal)", {
         "Error power": f"{_band_power_dbfs(f, psd_e, 0, f[-1]):.1f} dBFS",
         "Error floor (median)": f"{np.median(psd_e):.1f} dBFS/Hz",
@@ -434,7 +436,7 @@ def page_dac_clock(d, page):
     _, psd_s = _psd(static, params.SAMPLE_RATE, d)
     _, psd_c = _psd(clocked, params.SAMPLE_RATE, d)
     fig, ax = page("03-4", "DAC output with clock jitter and phase noise", {
-        "SNR (clock only)": f"{_snr_db(static, clocked):.1f} dB",
+        "SNR (clock only)": f"{_snr_db(static, clocked):.1f} dB in {params.SAMPLE_RATE / 2e6:g} MHz (Fs/2)",
         "Mask jitter (100 Hz..Fs/2)": "off" if jitter is None else f"{jitter * 1e15:.1f} fs RMS",
         "White jitter": "off" if params.CLOCK_JITTER_RMS is None else f"{params.CLOCK_JITTER_RMS * 1e12:g} ps",
         "Error floor (median)": f"{np.median(psd_e):.1f} dBFS/Hz",
@@ -488,7 +490,7 @@ def page_dac_glitch(d, page):
     fig, ax = page("03-6", "DAC switching glitches (glitch signal alone)", {
         "Mean toggled bits": f"{np.mean(toggles):.2f} of {params.DAC_BITS}",
         "Major-carry area": "off" if not on else f"{params.DAC_GLITCH_IMPULSE_VS * 1e12:g} pV*s",
-        "SNR (glitches only)": "off" if not on else f"{_snr_db(d['dac']['held'], d['dac']['glitched']):.1f} dB",
+        "SNR (glitches only)": "off" if not on else f"{_snr_db(d['dac']['held'], d['dac']['glitched']):.1f} dB in {d['fs_a'] / 2e6:g} MHz (Fs_a/2)",
         "Peak glitch": f"{np.max(np.abs(glitch)) / d['full_scale'] * 1e3:.3f} mFS",
     }, "Glitch signal = output with glitches minus the clean staircase. At each code change "
        "the bits switch at slightly different times; the area of the transient grows with the "
@@ -542,7 +544,7 @@ def page_dac_analog_waveform(d, page):
         "RMS difference": f"{np.sqrt(np.mean(difference ** 2)) / fs * 1e3:.2f} mFS",
         "Peak difference": f"{np.max(np.abs(difference)) / fs * 1e3:.2f} mFS",
         "Settling lag (tau)": "off" if tau is None else f"{tau * 1e9:.2f} ns",
-        "EVM after VSA": f"{d['meas']['evm_percent']:.3f} %",
+        "EVM after VSA": T.evm_text(d['meas']['evm_percent']),
         "Analog grid": f"{fs_a / 1e6:g} MSa/s",
     }, "What leaves the DAC pins before any filter. Black: ideal DAC (ideal IF held for one "
        "clock period). Red: real DAC with every effect of 03 on (quantization, HD2/HD3, "
@@ -805,13 +807,12 @@ def page_tx_channel(d, page):
         "ACLR lower / upper": f"{rf['aclr_lower']:.1f} / {rf['aclr_upper']:.1f} dB",
         "ACLR ideal DAC": f"{min(ideal['aclr_lower'], ideal['aclr_upper']):.1f} dB",
         "Channel BW / spacing": f"{bw:.3f} / {spacing:.3f} MHz",
-        "Target (LTE)": f"ACLR >= {params.ACLR_TARGET_DB:g} dB",
+        "Target": f"ACLR >= {params.ACLR_TARGET_DB:g} dB (MER target + 10 dB)",
     })
     fig, ax = page("05-1", "Transmitter output: channel power and ACLR (05-03)", values,
                    "What the spectrum analyzer shows around fc. Shaded: the channel and the two "
-                   "adjacent channels (LTE definition rescaled: measurement bandwidth = occupied "
-                   "bandwidth (1 + rolloff) Rs, spacing = bandwidth / 0.9 as 18 MHz in a 20 MHz "
-                   "raster). ACLR = channel power minus adjacent channel power. Black: ideal DAC; "
+                   "adjacent channels (EN 300 429 Annex B: measurement bandwidth = occupied "
+                   "bandwidth (1 + rolloff) Rs, channels edge to edge, spacing = bandwidth). ACLR = channel power minus adjacent channel power. Black: ideal DAC; "
                    "when both ACLR values are equal, the leakage is set by the RRC filter span, "
                    "not by the hardware.")
     ax.plot(f, psd, color=TX, label="transmitter output")
@@ -862,9 +863,8 @@ def page_vsa_constellation(d, page):
     evm = d["meas"]["evm_percent"]
     sync, ideal_sync = d["meas"]["sync"], d["ideal_sync"]
     fig, ax = page("05-2", "Vector signal analyzer: measured constellation", {
-        "EVM (RMS)": f"{evm:.3f} %",
-        "MER": f"{-20 * np.log10(evm / 100):.1f} dB",
-        "Limit (LTE 16-QAM)": "12.5 %",
+        "EVM (RMS)": T.evm_text(evm),
+        "Target": f"MER >= {params.MER_TARGET_DB:g} dB = EVM {params.EVM_TARGET_PCT:.1f} %",
         "Gain vs ideal": f"{sync['gain'] / ideal_sync['gain']:.4f}",
         "Phase vs ideal": f"{sync['phase_deg'] - ideal_sync['phase_deg']:+.3f} deg",
         "Delay vs ideal": f"{(sync['delay_samples'] - ideal_sync['delay_samples']) / d['fs_a'] * 1e9:+.2f} ns",
@@ -889,7 +889,7 @@ def page_vsa_error(d, page):
     rx, ref = d["meas"]["symbols"], d["r"]["normalized_symbols"]
     error = np.abs(rx - ref) * 100
     fig, ax = page("05-3", "Vector signal analyzer: error vector per symbol", {
-        "EVM RMS": f"{d['meas']['evm_percent']:.3f} %",
+        "EVM RMS": T.evm_text(d['meas']['evm_percent']),
         "EVM peak": f"{np.max(error):.3f} %",
         "EVM 95th percentile": f"{np.percentile(error, 95):.3f} %",
         "Symbol errors": f"{int(np.sum(np.abs(rx - ref) > 1 / np.sqrt(10)))}",
@@ -942,19 +942,19 @@ def page_oscilloscope(d, page):
 
 def page_evm_sweep(d, page):
     x, measured, theory = d["sweep_x"], d["sweep_measured"], d["sweep_theory"]
-    limit = 12.5
+    limit = params.EVM_TARGET_PCT
     crossing = np.interp(np.log10(limit), np.log10(measured), x) if measured[-1] > limit else None
     fig, ax = page("05-6", "EVM versus DAC noise spectral density", {
         "EVM floor": f"{measured[0]:.2f} %",
-        "NSD at 12.5 % EVM": "not reached" if crossing is None else f"{crossing:.1f} dBFS/Hz",
+        f"NSD at {limit:.1f} % EVM": "not reached" if crossing is None else f"{crossing:.1f} dBFS/Hz",
         "Current NSD": f"{params.DAC_NSD_DBFS_HZ} dBFS/Hz",
         "Max model/theory": f"{np.max(np.abs(measured / theory - 1)) * 100:.1f} %",
     }, "EVM from the full hardware chain while the DAC noise density is swept, with the theory "
-       "EVM^2 = EVM_floor^2 + N0 Rs / P_signal. The NSD where the EVM reaches the 12.5 % "
-       "limit is the loosest acceptable DAC noise; a real design keeps margin below it.")
+       "EVM^2 = EVM_floor^2 + N0 Rs / P_signal. The NSD where the EVM reaches the "
+       f"{limit:.1f} % target (MER {params.MER_TARGET_DB:g} dB) limit is the loosest acceptable DAC noise; a real design keeps margin below it.")
     ax.semilogy(x, theory, "-", color=IDEAL, label="theory")
     ax.semilogy(x, measured, "o", color=TX, markersize=4, label="model (VSA)")
-    ax.axhline(limit, color=OUTPUT, linestyle="--", label="limit 12.5 %")
+    ax.axhline(limit, color=OUTPUT, linestyle="--", label=f"target {limit:.1f} %")
     ax.set_xlabel("DAC NSD (dBFS/Hz)")
     ax.set_ylabel("EVM (%)")
     ax.set_title("EVM sweep")

@@ -1,7 +1,7 @@
 """
 01 Ideal reference pipeline: the transmitter in floating point.
 
-    PRBS15 -> Gray 16-QAM -> normalization -> upsampling -> RRC FIR -> ideal IF
+    PRBS15 -> differential coding -> EN 300 429 16-QAM -> normalization -> upsampling -> RRC FIR -> ideal IF
 
 It is the mathematical reference that every other model is compared with.
 """
@@ -22,7 +22,8 @@ from params import (
 
 _ideal = import_module("01_ideal_reference")
 prbs15_generator = _ideal.prbs15_generator
-qam16_gray_mapping = _ideal.qam16_gray_mapping
+differential_encode = _ideal.differential_encode
+qam16_en300429_mapping = _ideal.qam16_en300429_mapping
 normalize_symbols = _ideal.normalize_symbols
 upsample_symbols = _ideal.upsample_symbols
 design_rrc = _ideal.design_rrc
@@ -34,22 +35,23 @@ def run_ideal_reference_pipeline():
     """
     Run the ideal floating-point transmitter (01-01 ... 01-07) with params.
 
-    PRBS15 -> Gray 16-QAM -> normalize -> zero insertion -> RRC FIR -> IF.
+    PRBS15 -> differential coding -> EN 300 429 16-QAM -> normalize -> zero insertion -> RRC FIR -> IF.
     Measurements are not part of the chain; 05 computes them from the result.
 
     Returns
     -------
     dict
         Every intermediate signal, keyed by name, in processing order:
-        bits, symbols, normalized_symbols, upsampled_symbols,
+        bits, encoded_bits, symbols, normalized_symbols, upsampled_symbols,
         rrc_coefficients, pulse_shaped_symbols, if_samples.
     """
 
     # 1. PRBS15 generation
     bits = prbs15_generator(NUM_BITS)
 
-    # 2. Gray-coded 16-QAM mapping
-    map_i, map_q = qam16_gray_mapping(bits)
+    # 2. Differential coding of the 2 MSBs and EN 300 429 16-QAM mapping
+    encoded_bits = differential_encode(bits)
+    map_i, map_q = qam16_en300429_mapping(encoded_bits)
     symbols = np.asarray(map_i) + 1j * np.asarray(map_q)
 
     # 3. Symbol energy normalization
@@ -86,6 +88,7 @@ def run_ideal_reference_pipeline():
 
     return {
         "bits": bits,
+        "encoded_bits": encoded_bits,
         "symbols": symbols,
         "normalized_symbols": normalized_symbols,
         "upsampled_symbols": upsampled_symbols,

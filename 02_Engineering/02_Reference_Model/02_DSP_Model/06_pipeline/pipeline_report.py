@@ -33,7 +33,7 @@ def print_pipeline_report(results: dict) -> None:
     print()
     print("TRANSMITTER CONFIGURATION")
     print("-" * WIDTH)
-    print(f"{'Modulation':<20}: Gray-coded 16-QAM")
+    print(f"{'Modulation':<20}: 16-QAM EN 300 429 (differential MSBs)")
     print(f"{'Number of Symbols':<20}: {NUM_SYMBOLS}")
     print(f"{'Symbol Rate':<20}: {SYMBOL_RATE / 1e6:.3f} MBd")
     print(f"{'Sampling Rate':<20}: {SAMPLE_RATE / 1e6:.3f} MSPS")
@@ -44,7 +44,7 @@ def print_pipeline_report(results: dict) -> None:
     # 2. Executed stages with sizes taken from the returned arrays
     stages = [
         ("PRBS15 Generation", f"{len(results['bits'])} bits"),
-        ("16-QAM Gray Mapping", f"{len(results['symbols'])} symbols"),
+        ("16-QAM EN 300 429 Mapping", f"{len(results['symbols'])} symbols"),
         ("Symbol Normalization", f"{len(results['normalized_symbols'])} samples"),
         ("Zero-Insertion Upsampling", f"{len(results['upsampled_symbols'])} samples"),
         ("RRC Filter Design", f"{len(results['rrc_coefficients'])} coefficients"),
