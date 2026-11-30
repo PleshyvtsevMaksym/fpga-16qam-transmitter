@@ -8,6 +8,7 @@ from matplotlib.lines import Line2D
 
 PAGE_SIZE = (11.69, 8.27)       # A4 landscape, inches
 PLOT_RECT = (0.075, 0.175, 0.70, 0.82)     # left, bottom, right, top of the graph area
+VALUES_TITLE = "SIMULATION RESULTS"        # model predictions, never lab measurements (v0.6 audit A-08)
 
 
 COLUMN_CHARS = 44   # characters that fit one parameter column
@@ -45,7 +46,7 @@ def new_page(
     Create one report page and return it with its empty plot axes.
 
     Layout: header (number, module, title, stamp), relevant parameters band,
-    graph area (left, rows x columns of axes), MEASURED VALUES (right),
+    graph area (left, rows x columns of axes), SIMULATION RESULTS (right),
     fixed caption (bottom).
 
     Parameters
@@ -99,8 +100,10 @@ def new_page(
                         wspace=0.45 if cols > 1 else 0.2)
         axes = [fig.add_subplot(spec[r, c]) for r in range(rows) for c in range(cols)]
 
-    # 4. Measured values (also filled later with write_values)
-    fig.text(0.775, 0.84, "MEASURED VALUES", fontsize=8.5, weight="bold", va="top")
+    # 4. Simulation results (also filled later with write_values); a full-width text page
+    #    (no grid, no values) gets no results box
+    if values is not None or grid is not None:
+        fig.text(0.775, 0.84, VALUES_TITLE, fontsize=8.5, weight="bold", va="top")
     if values:
         write_values(fig, values)
 
@@ -117,7 +120,7 @@ VALUE_LINE_CHARS = 43      # longer values wrap (fits 0.775 ... 0.97 of the page
 
 def write_values(fig, values: dict):
     """
-    Write the MEASURED VALUES lines of a page (computed by the page function).
+    Write the SIMULATION RESULTS lines of a page (computed by the page function).
 
     Parameters
     ----------

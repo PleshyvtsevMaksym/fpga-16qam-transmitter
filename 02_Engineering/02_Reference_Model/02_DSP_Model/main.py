@@ -6,6 +6,10 @@ Entry point: run the five model pipelines, print the reports, show the figures.
 
 From the 02_DSP_Model folder:
     py main.py
+
+With GENERATE_REPORT = True every run first writes the DSP Engineering Report
+(07_graph_report/24_eng_build, mode from report_config.REPORT_MODE) into
+results/DSP_Engineering_Report/runNNN_<date>/, then shows the figures.
 """
 
 import matplotlib.pyplot as plt
@@ -28,6 +32,9 @@ print_fixed_point_report = _pipeline.print_fixed_point_report
 apply_zero_order_hold = import_module("03_physical_dac").apply_zero_order_hold
 
 
+
+# Engineering report (PDF + CSV/JSON exports) on every run; mode in 07_graph_report/report_config.py
+GENERATE_REPORT = True
 
 # FPGA model that feeds the hardware: True = bit-true fixed-point FPGA,
 # False = ideal floating-point reference
@@ -54,6 +61,10 @@ EVM_LIMIT_PERCENT = params.EVM_TARGET_PCT   # MER 28.2 dB = 3.89 % (EN 300 429, 
 
 
 def main():
+
+    # Engineering report first (runs the model, the studies and the exports itself)
+    if GENERATE_REPORT:
+        import_module("07_graph_report.24_eng_build").build_engineering_report()
 
     # 01 Ideal reference and 02 bit-true FPGA (feeds the DAC)
     results = run_ideal_reference_pipeline()

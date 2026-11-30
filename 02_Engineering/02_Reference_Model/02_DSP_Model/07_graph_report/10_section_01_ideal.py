@@ -459,7 +459,7 @@ def page_rrc_rolloff_study(d, page):
     T.plot_sweep(ax[1], alphas, _eng.series(ideal, "aclr"), baseline=a0, label="ideal IF",
                  xlabel="Roll-off a", ylabel="ACLR worst side (dB)", title="ACLR (fixed channel)")
     ax[1].plot(alphas, _eng.series(load, "aclr"), "s--", color=T.VERMILION, markersize=3, label="at the load")
-    T.mark_target(ax[1], T.ACLR_TARGET, "45 dB adopted target")
+    T.mark_target(ax[1], T.ACLR_TARGET, f"{T.ACLR_TARGET:g} dB adopted target")
     obw = (1 + np.array(alphas)) * RS / 1e6
     T.plot_sweep(ax[2], alphas, obw, baseline=a0, xlabel="Roll-off a", ylabel="(1 + a) Rs (MHz)",
                  title="Occupied bandwidth", color=T.GREEN)
@@ -491,7 +491,7 @@ def page_rrc_span_end_to_end(d, page):
     T.plot_sweep(ax[1], spans, _eng.series(ideal, "aclr"), baseline=s0, label="ideal IF",
                  xlabel="Span (symbols)", ylabel="ACLR worst side (dB)", title="ACLR (fixed channel)")
     ax[1].plot(spans, _eng.series(load, "aclr"), "s--", color=T.VERMILION, markersize=3, label="at the load")
-    T.mark_target(ax[1], T.ACLR_TARGET, "45 dB adopted target")
+    T.mark_target(ax[1], T.ACLR_TARGET, f"{T.ACLR_TARGET:g} dB adopted target")
     for a in ax:
         T.legend(a)
     return fig
@@ -733,7 +733,7 @@ def page_symbol_rate(d, page):
     T.plot_sweep(ax[0], rm, _eng.series(res, "evm"), baseline=RS / 1e6, xlabel="Symbol rate (MBd)", ylabel="EVM (%)",
                  title="EVM at the cable end", color=T.VERMILION, target=T.EVM_TARGET, target_label=T.EVM_LABEL)
     T.plot_sweep(ax[1], rm, _eng.series(res, "aclr"), baseline=RS / 1e6, xlabel="Symbol rate (MBd)", ylabel="dB",
-                 title="ACLR (scaled channel)", color=T.GREEN, target=T.ACLR_TARGET, target_label="45 dB target")
+                 title="ACLR (scaled channel)", color=T.GREEN, target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     T.plot_sweep(ax[2], rm, bits, baseline=RS / 1e6, xlabel="Symbol rate (MBd)", ylabel="Mbit/s",
                  title="Bit rate (16-QAM, 4 bit/symbol)", color=T.BLUE, label="bit rate")
     T.twin(ax[2], rm, sps, "Samples per symbol", "sps", color=T.ORANGE)
@@ -777,7 +777,7 @@ def page_rs_if_heatmaps(d, page):
                    {"Valid cells": f"{int(np.isfinite(evm).sum())} of {evm.size}",
                     "Verified cells": f"{int(ok.sum())}",
                     f"Cells EVM <= {T.EVM_TARGET:.1f} %": f"{int(np.sum(ok & (evm <= T.EVM_TARGET)))}",
-                    "Cells ACLR >= 45 dB": f"{int(np.sum(ok & (aclr >= T.ACLR_TARGET)))}",
+                    f"Cells ACLR >= {T.ACLR_TARGET:g} dB": f"{int(np.sum(ok & (aclr >= T.ACLR_TARGET)))}",
                     "Max verified bit rate": (f"{4 * max(rss[i] for i, j in zip(*np.nonzero(ok & (evm <= T.EVM_TARGET)))) / 1e6:g} Mbit/s"
                                               if np.any(ok & (evm <= T.EVM_TARGET)) else "-")},
                    "Symbol rate x IF at fixed Fs and fixed baseline filter: EVM and ACLR at the cable end. Hatched cells "

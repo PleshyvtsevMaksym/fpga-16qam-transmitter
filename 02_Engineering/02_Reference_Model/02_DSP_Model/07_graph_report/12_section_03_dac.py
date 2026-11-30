@@ -529,7 +529,7 @@ def page_phase_noise_sweeps(d, page):
                  title="EVM", label="DAC (isolated)")
     ax[0].plot(shifts, _ser(load, "evm"), "s--", color=T.VERMILION, markersize=3, label="load")
     T.plot_sweep(ax[1], shifts, _ser(load, "aclr"), baseline=0, xlabel="Mask shift (dB)", ylabel="ACLR (dB)",
-                 title="Skirts: ACLR at the load", color=T.GREEN, target=T.ACLR_TARGET, target_label="45 dB target")
+                 title="Skirts: ACLR at the load", color=T.GREEN, target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     T.plot_sweep(ax[2], shifts, jit, baseline=0, xlabel="Mask shift (dB)", ylabel="fs RMS",
                  title="Integrated jitter 100 Hz..Fs/2", color=T.PURPLE, logy=True)
     labels = [f"{T.mhz(edges[i]) if edges[i] >= 1e6 else f'{edges[i]:g} Hz'}" for i in range(len(o))]
@@ -937,7 +937,7 @@ def page_dac_contributions(d, page):
                     "RSS of singles": f"{rss:.4f} %",
                     "Total EVM, all on": T.evm_text(cumulative[-1]['evm'])},
                    "DAC-only EVM of each impairment alone and accumulated in physical order: received symbols "
-                   "compared with the symbols of the ideal DAC, so the RRC ISI floor (1.58 %) cancels. The "
+                   f"compared with the symbols of the ideal DAC, so its floor ({floor['evm']:.3f} %) cancels. The "
                    "cumulative curve is measured; the RSS of the single values is shown for comparison.", (1, 2))
     y = np.arange(len(names))
     shown = np.where(rel_single > 0, rel_single, np.nan)

@@ -101,7 +101,7 @@ class TestMainRun(unittest.TestCase):
         flags["SHOW_EVM_VS_NSD"] = False          # covered by the sweep test, slow
         output = io.StringIO()
         with mock.patch.multiple(main, **flags), mock.patch.object(plt, "show"), \
-                contextlib.redirect_stdout(output):
+                mock.patch.object(main, "GENERATE_REPORT", False), contextlib.redirect_stdout(output):
             main.main()
         self.assertEqual(len(plt.get_fignums()), sum(flags.values()))
         self.assertIn("EVM at the transmitter output", output.getvalue())

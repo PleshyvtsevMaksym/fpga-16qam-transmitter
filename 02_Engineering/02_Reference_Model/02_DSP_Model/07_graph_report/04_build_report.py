@@ -35,9 +35,14 @@ SECTION_MODULES = {
 apply_zero_order_hold = import_module("03_physical_dac").apply_zero_order_hold
 
 
-def collect_data() -> dict:
+def collect_data(nsd_sweep: bool = True) -> dict:
     """
     Run 01 -> 05 and the EVM sweep with the values from params.
+
+    Parameters
+    ----------
+    nsd_sweep : bool
+        Run the EVM-vs-NSD sweep of main.py (only the legacy pages 03 / FINAL use it).
 
     Returns
     -------
@@ -58,7 +63,7 @@ def collect_data() -> dict:
     ideal_sync = main.measure(ideal_held, r, fs_a, full_scale)["sync"]
 
     # 3. EVM sweep and the sweep engine (shared cache for every study page)
-    measured, theory = main.evm_nsd_sweep(fpga, r)
+    measured, theory = main.evm_nsd_sweep(fpga, r) if nsd_sweep else (None, None)
     engine = _engine.SweepEngine(r, fpga)
 
     return {

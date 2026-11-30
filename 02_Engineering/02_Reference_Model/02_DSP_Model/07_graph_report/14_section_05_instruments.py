@@ -136,7 +136,7 @@ def page_sa_rbw(d, page):
     T.plot_sweep(ax[1], x, _ser(res, "channel_dbfs"), baseline=r0 / 1e3, logx=True, xlabel="RBW (kHz)",
                  ylabel="dBFS", title="Channel power", color=T.BLUE)
     T.plot_sweep(ax[2], x, _ser(res, "aclr"), baseline=r0 / 1e3, logx=True, xlabel="RBW (kHz)", ylabel="dB",
-                 title="ACLR", color=T.GREEN, target=T.ACLR_TARGET, target_label="45 dB target")
+                 title="ACLR", color=T.GREEN, target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     T.plot_sweep(ax[3], x, _ser(res, "floor_dbfs_hz"), baseline=r0 / 1e3, logx=True, xlabel="RBW (kHz)",
                  ylabel="dBFS/Hz", title="Noise floor (median)", color=T.PURPLE)
     for a in ax[1:]:
@@ -367,13 +367,13 @@ def page_rf_sweeps(d, page):
                    "lower right box meet both.", (2, 2))
     T.plot_sweep(ax[0], rolls, _ser(r_roll, "aclr"), baseline=params.RRC_ROLLOFF, xlabel="RRC roll-off",
                  ylabel="ACLR (dB)", title="ACLR vs roll-off", color=T.BLUE, target=T.ACLR_TARGET,
-                 target_label="45 dB target")
+                 target_label=f"{T.ACLR_TARGET:g} dB target")
     T.plot_sweep(ax[1], cut / 1e6, _ser(r_cut, "aclr"), baseline=params.RECON_FILTER_CUTOFF_HZ / 1e6,
                  xlabel="Filter cutoff (MHz)", ylabel="ACLR (dB)", title="ACLR vs filter cutoff", color=T.GREEN,
-                 target=T.ACLR_TARGET, target_label="45 dB target")
+                 target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     T.plot_sweep(ax[2], hd, _ser(r_hd, "aclr"), baseline=params.DAC_HD3_DBC, xlabel="DAC HD3 (dBc)",
                  ylabel="ACLR (dB)", title="ACLR vs DAC HD3", color=T.PURPLE, target=T.ACLR_TARGET,
-                 target_label="45 dB target")
+                 target_label=f"{T.ACLR_TARGET:g} dB target")
     for (lab, rr), color in zip((("roll-off", r_roll), ("filter cutoff", r_cut), ("HD3", r_hd), ("gain", r_g)),
                                 (T.BLUE, T.GREEN, T.PURPLE, T.ORANGE)):
         ax[3].plot(_ser(rr, "evm"), _ser(rr, "aclr"), "o", markersize=3.5, color=color, label=lab)

@@ -14,8 +14,31 @@ import params
 MER_TARGET_DB = params.MER_TARGET_DB
 EVM_TARGET_PCT = params.EVM_TARGET_PCT
 
+# ------------------------------------------------------------------ report mode (v0.6)
+# Every `py main.py` and `py -m 07_graph_report` builds the report of this mode.
+#   ENGINEERING     default engineering report, sections 00-07 (about 35 pages)
+#   SUMMARY         quick system-level report (about 5 pages)
+#   FULL            ENGINEERING + every detailed research / diagnostic page of sections 01-05, FINAL
+#   LAB_VALIDATION  model prediction vs imported lab measurements
+REPORT_MODE = "ENGINEERING"
+REPORT_VERSION = "v0.6"           # format version of the engineering report (page structure)
+
+INCLUDE_DEBUG_PLOTS = False       # ENGINEERING: append the detailed pages of sections 01-05 (= FULL)
+INCLUDE_INACTIVE_BLOCKS = False   # analysis pages of blocks that are switched off (op-amp, buffer) -> N/A otherwise
+INCLUDE_PARAMETER_SWEEPS = True   # engineering sweeps (sections 01-05, 07-01); False = baseline pages only
+INCLUDE_TOLERANCE_ANALYSIS = True # Monte Carlo pages 04-04 and 05-06 C
+INCLUDE_REVISION_COMPARISON = True  # compare with summary.json of the previous run
+EXPORT_NUMERICAL_RESULTS = True   # summary.json, CSV files, snapshots next to the PDF
+
+# Engineering sweeps run with a shorter record than the baseline (runtime). The baseline and the
+# impairment budget always use params.NUM_SYMBOLS; every sweep plot shows its own baseline point.
+SWEEP_NUM_SYMBOLS = 2048          # 8192 bits; >= 13 x RRC span, EVM statistics +-2 % (1 sigma)
+ENGINEERING_MARGIN_DB = 3.0       # robustness margin on top of a limit for a RECOMMENDED value (own choice)
+MC_SYSTEM_RUNS = 60               # behavioural system Monte Carlo (04-04), full chain at SWEEP_NUM_SYMBOLS
+LAB_DATA_DIR = "05_Measurements/02_Lab_Measurements"   # relative to the repository root (BachelorThesis)
+
 # ------------------------------------------------------------------ execution
-SECTIONS = ["01", "02", "03", "04", "05", "FINAL"]   # sections to build (all = full report)
+SECTIONS = ["01", "02", "03", "04", "05", "FINAL"]   # detailed sections (FULL mode appendix, py -m 07_graph_report --legacy)
 SAVE_SINGLE_PAGES = True          # one PDF per page next to the combined report
 SEEDS_FOR_STATISTICS = 3          # repeated noise realizations on statistics pages
 

@@ -211,7 +211,7 @@ def heatmap(ax, z, x_labels, y_labels, *, title, xlabel, ylabel, unit, fmt_cell=
 
 def sweep_values(name, x, y, unit, baseline_x=None, target=None, digits=3, prefix=""):
     """
-    MEASURED VALUES lines of one sweep: baseline value, range, target crossing.
+    SIMULATION RESULTS lines of one sweep: baseline value, range, target crossing.
 
     Returns
     -------

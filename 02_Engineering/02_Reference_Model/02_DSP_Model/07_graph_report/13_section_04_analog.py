@@ -260,7 +260,7 @@ def _filter_sweep_page(d, page, name, xs, settings, xlabel, baseline, caption, p
     T.plot_sweep(ax[2], xs, gdv, baseline=baseline, xlabel=xlabel, ylabel="ns", logx=logx,
                  title="Group-delay variation in channel", color=T.PURPLE)
     T.plot_sweep(ax[3], xs, aclr, baseline=baseline, xlabel=xlabel, ylabel="dB", logx=logx,
-                 title="ACLR at the load", color=T.GREEN, target=T.ACLR_TARGET, target_label="45 dB target")
+                 title="ACLR at the load", color=T.GREEN, target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     for a in ax:
         T.legend(a)
     return fig
@@ -445,7 +445,7 @@ def page_gain_sweep(d, page):
     T.plot_sweep(ax[2], gains, _ser(res, "evm"), baseline=g0, xlabel="Gain (V/V)", ylabel="EVM (%)", logx=True,
                  title="EVM at the load", color=T.PURPLE, target=EVM_T, target_label=T.EVM_LABEL)
     T.plot_sweep(ax[3], gains, _ser(res, "aclr"), baseline=g0, xlabel="Gain (V/V)", ylabel="dB", logx=True,
-                 title="ACLR at the load", color=T.GREEN, target=T.ACLR_TARGET, target_label="45 dB target")
+                 title="ACLR at the load", color=T.GREEN, target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     for a in ax:
         T.legend(a)
     return fig
@@ -481,7 +481,7 @@ def page_impedance_swing(d, page):
                  target=EVM_T, target_label=T.EVM_LABEL)
     T.plot_sweep(ax[3], sw, _ser(r_sw, "aclr"), baseline=params.OUTPUT_VOLTAGE_MAX_V, xlabel="Swing +-V (V)",
                  ylabel="dB", logx=True, title="ACLR vs output swing", color=T.GREEN,
-                 target=T.ACLR_TARGET, target_label="45 dB target")
+                 target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     for a in ax:
         T.legend(a, loc="upper left")
     return fig
@@ -720,7 +720,7 @@ def page_amp_limits(d, page):
     ax[2].axvline(peak_i, color=T.GREY, linestyle=":", label="peak current")
     T.twin(ax[2], ils * 1e3, cl, "Current-limited samples (%)", "limited", color=T.ORANGE)
     T.plot_sweep(ax[3], ils * 1e3, _ser(r_il, "aclr"), logx=True, xlabel="Current limit (mA)", ylabel="ACLR (dB)",
-                 title="ACLR vs current limit", color=T.GREEN, target=T.ACLR_TARGET, target_label="45 dB target")
+                 title="ACLR vs current limit", color=T.GREEN, target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     for a in ax:
         T.legend(a, loc="upper right")
     return fig
@@ -893,7 +893,7 @@ def page_cable_sweeps(d, page):
     ax[1].plot(Ls, _ser(r75, "power_dbm"), "s--", color=T.ORANGE, markersize=3, label="75 ohm load")
     T.tidy_y(ax[1], np.r_[_ser(r50, "power_dbm"), _ser(r75, "power_dbm")])
     T.plot_sweep(ax[2], Ls, _ser(r50, "aclr"), baseline=L0, logx=True, xlabel="Cable length (m)", ylabel="dB",
-                 title="ACLR", color=T.GREEN, target=T.ACLR_TARGET, target_label="45 dB target")
+                 title="ACLR", color=T.GREEN, target=T.ACLR_TARGET, target_label=f"{T.ACLR_TARGET:g} dB target")
     T.plot_sweep(ax[3], Ls, tilt, baseline=L0, logx=True, xlabel="Cable length (m)", ylabel="dB",
                  title="Loss tilt across the channel (analytic)", color=T.PURPLE)
     for a in ax:

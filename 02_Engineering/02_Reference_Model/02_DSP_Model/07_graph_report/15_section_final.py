@@ -87,8 +87,10 @@ def page_evm_progression(d, page):
                    {**{lab: f"{v:.3f} % / {mm:.2f} dB" for (lab, _), v, mm in zip(res, evm, mer)},
                     "Target": f"EVM <= {EVM_T:g} %"},
                    "EVM and MER at every reference plane from the ideal IF to the cable end, measured with the same VSA. "
-                   "The RRC floor (1.58 %) dominates everywhere: the hardware adds only a small excess on top of it "
-                   "(see FINAL-03 for the chain-only contributions).", (1, 2))
+                   f"The ideal IF has {evm[0]:.3f} %; from the DAC output on, the DAC sinc droop and the half-sample "
+                   f"timing of the VSA set a floor near {evm[2]:.3f} % (audit A-02 of the v0.6 report), and the "
+                   "hardware adds only a small excess on top of it (see FINAL-03 for the chain-only contributions).",
+                   (1, 2))
     x = np.arange(len(res))
     ax[0].bar(x, evm, color=T.BLUE)
     ax[0].axhline(EVM_T, color=T.VERMILION, linestyle=":", label=T.EVM_LABEL)
