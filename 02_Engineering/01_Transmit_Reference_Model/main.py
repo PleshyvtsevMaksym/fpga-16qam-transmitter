@@ -1,5 +1,5 @@
 """
-Entry point: run the five model pipelines, print the reports, show the figures.
+Entry point: run the five model pipelines, print the results, show one figure per step.
 
     01 ideal reference -> 02 bit-true FPGA -> 03 physical DAC
     -> 04 analog output -> 05 virtual measurement instruments
@@ -8,13 +8,11 @@ From the 01_Transmit_Reference_Model folder:
     py main.py
 """
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from importlib import import_module
 
 import params
-import visualization
 
 _pipeline = import_module("06_pipeline")
 run_ideal_reference_pipeline = _pipeline.run_ideal_reference_pipeline
@@ -22,35 +20,15 @@ run_bit_true_fpga_pipeline = _pipeline.run_bit_true_fpga_pipeline
 run_physical_dac_pipeline = _pipeline.run_physical_dac_pipeline
 run_analog_output_pipeline = _pipeline.run_analog_output_pipeline
 run_measurement_pipeline = _pipeline.run_measurement_pipeline
-print_pipeline_report = _pipeline.print_pipeline_report
-print_fixed_point_report = _pipeline.print_fixed_point_report
-
-apply_zero_order_hold = import_module("03_physical_dac").apply_zero_order_hold
-
+step_plots = import_module("06_pipeline.step_plots")
 
 
 # FPGA model that feeds the hardware: True = bit-true fixed-point FPGA,
 # False = ideal floating-point reference
 USE_FIXED_POINT_FPGA = True
 
-# Figures in signal-chain order; set one to False to skip it
-SHOW_SYMBOL_MAPPING = True        # 1  01 mapping
-SHOW_PULSE_SHAPING = True         # 2  01 RRC
-SHOW_FPGA_OUTPUT = True           # 3  02 bit-true vs ideal
-SHOW_DAC_TRANSFER = True          # 4  03-01..03
-SHOW_DAC_CLOCK = True             # 5  03-03..05
-SHOW_DAC_OUTPUT = True            # 6  03-04..07
-SHOW_ANALOG_OUTPUT = True         # 7  03-06, 04-01..02 (volts on the load)
-SHOW_MEASUREMENT = True           # 8  05 instruments
-SHOW_EVM_VS_NSD = True            # 9  05 sweep
-SHOW_THEORY_AWGN = False          # theory illustration
-
-# SNR values (dB) for the theory figure
-NOISE_SNR_LIST = [30, 20, 10, 5]
-
-# DAC noise density sweep (dBFS/Hz) for the EVM vs NSD figure
+# DAC noise density sweep (dBFS/Hz) for evm_nsd_sweep
 EVM_NSD_SWEEP = np.arange(-160, -75, 5)
-EVM_LIMIT_PERCENT = params.EVM_TARGET_PCT   # MER 28.2 dB = 3.89 % (EN 300 429, SYS-012)
 
 
 def main():
@@ -61,109 +39,24 @@ def main():
 
     # 03 Physical DAC and 04 analog output
     dac, analog = run_hardware(fpga)
-    full_scale = dac["full_scale"]
 
     # 05 Virtual instruments on the transmitter output (volts on the load)
     measurement = measure(analog["output"], results, dac["analog_sampling_rate"],
                           analog["full_scale"])
-    evm = measurement["evm_percent"]
-    sync = measurement["sync"]
 
     # Terminal report
-    print_pipeline_report(results)
     if USE_FIXED_POINT_FPGA:
-        print_fixed_point_report(fpga["fixed_point"])
         fpga_snr = 10 * np.log10(np.mean(results["if_samples"] ** 2)
                                  / np.mean((fpga["if_samples"] - results["if_samples"]) ** 2))
         print(f"{'Fixed-point vs ideal SNR':<28}: {fpga_snr:.1f} dB")
     print_electrical_report(dac["electrical"], analog)
-
-    # Figures in signal-chain order
-    visualization.apply_plot_style()
-    ideal_if = results["if_samples"]
-    half_band = (1 + params.RRC_ROLLOFF) * params.SYMBOL_RATE / 2
-    start = len(results["rrc_coefficients"])    # waveform fully built up
-
-    if SHOW_SYMBOL_MAPPING:
-        visualization.plot_constellation(results["normalized_symbols"])
-
-    if SHOW_PULSE_SHAPING:
-        visualization.plot_pulse_shaping(
-            results["normalized_symbols"], results["pulse_shaped_symbols"],
-            results["rrc_coefficients"], params.SAMPLE_RATE,
-            params.SAMPLES_PER_SYMBOL, params.SYMBOL_RATE, params.RRC_ROLLOFF,
-            first_symbol=20, num_symbols=8,    # seed 0x0001 starts with zeros
-        )
-
-    if SHOW_FPGA_OUTPUT:
-        visualization.plot_fpga_output(
-            ideal_if, fpga["if_samples"], params.SAMPLE_RATE, full_scale,
-            params.SPECTRUM_RBW_HZ, start_sample=start, duration=2e-6,
-        )
-
-    if SHOW_DAC_TRANSFER:
-        visualization.plot_dac_transfer(
-            ideal_if, dac["quantized"], dac["static"], params.SAMPLE_RATE,
-            full_scale, params.SPECTRUM_RBW_HZ, params.IF_FREQUENCY, half_band,
-        )
-
-    if SHOW_DAC_CLOCK:
-        visualization.plot_dac_clock(
-            dac["static"], dac["clocked"], params.SAMPLE_RATE, full_scale,
-            params.SPECTRUM_RBW_HZ, params.IF_FREQUENCY, half_band,
-        )
-
-    if SHOW_DAC_OUTPUT:
-        visualization.plot_dac_output_dynamics(
-            ideal_if, dac["held"], dac["glitched"], dac["output"],
-            params.SAMPLE_RATE, params.ANALOG_OVERSAMPLING, full_scale,
-            params.SPECTRUM_RBW_HZ, params.IF_FREQUENCY,
-            start_sample=start, num_dac_samples=12,
-        )
-
-    if SHOW_ANALOG_OUTPUT:
-        visualization.plot_analog_output(
-            dac["electrical"], analog, dac["analog_sampling_rate"],
-            start_sample=start * params.ANALOG_OVERSAMPLING,
-            num_samples=40 * params.ANALOG_OVERSAMPLING,
-        )
-
-    if SHOW_MEASUREMENT:
-        visualization.plot_measurement(
-            measurement["frequencies"], measurement["psd_dbfs_hz"],
-            measurement["symbols"], results["normalized_symbols"], evm,
-            params.IF_FREQUENCY, params.SYMBOL_RATE, params.RRC_ROLLOFF,
-            hardware_label(),
-        )
-
-    if SHOW_EVM_VS_NSD:
-        print(f"EVM sweep: {len(EVM_NSD_SWEEP) + 1} runs of the hardware chain "
-              "(figures open when it is done) ...")
-        evm_measured, evm_theory = evm_nsd_sweep(fpga, results)
-        visualization.plot_evm_sweep(
-            EVM_NSD_SWEEP, evm_measured, evm_theory,
-            "DAC noise spectral density (dBFS/Hz)", EVM_LIMIT_PERCENT,
-        )
-
-    if SHOW_THEORY_AWGN:
-        visualization.plot_noisy_constellation(
-            results["normalized_symbols"], NOISE_SNR_LIST, params.NOISE_SEED,
-        )
-
-    fpga_label = "fixed-point FPGA" if USE_FIXED_POINT_FPGA else "ideal FPGA"
-    print(f"EVM at the transmitter output: {evm:.2f} % ({fpga_label}, {hardware_label()})")
+    print(f"{'EVM at the output':<28}: {measurement['evm_percent']:.2f} % "
+          f"(target {params.EVM_TARGET_PCT:.2f} %)")
     print_rf_report(measurement["rf"])
     print_scope_report(measurement["scope"])
-    # VSA gain/delay relative to the ideal signal on the same analog grid
-    ideal_sync = measure(apply_zero_order_hold(ideal_if, params.ANALOG_OVERSAMPLING),
-                         results, dac["analog_sampling_rate"], full_scale)["sync"]
-    delay_ns = ((sync["delay_samples"] - ideal_sync["delay_samples"])
-                / dac["analog_sampling_rate"] * 1e9)
-    print(f"Analyzer vs ideal: delay {delay_ns:+.2f} ns, "
-          f"gain {sync['gain'] / ideal_sync['gain']:.4f}, "
-          f"phase {sync['phase_deg'] - ideal_sync['phase_deg']:+.3f} deg")
 
-    plt.show()
+    # One figure per step
+    step_plots.plot_all_steps(results, fpga, dac, analog, measurement, params.SAMPLE_RATE)
 
 
 DAC_SETTINGS = ("full_scale", "dac_bits", "dac_backoff_db", "dac_hd2_dbc", "dac_hd3_dbc",
