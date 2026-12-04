@@ -35,3 +35,7 @@ Thumbs.db
 # Generated results; keep the directory in Git
 /results/*
 !/results/.gitkeep
+
+# Local only: test suite and PDF graph report
+/07_graph_report/
+/08_tests/
