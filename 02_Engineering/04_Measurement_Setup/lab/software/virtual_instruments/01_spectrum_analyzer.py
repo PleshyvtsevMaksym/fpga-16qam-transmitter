@@ -1,4 +1,4 @@
-"""05-01 Spectrum analyzer: FFT amplitude spectrum."""
+"""01 Spectrum analyzer: FFT amplitude spectrum."""
 
 import numpy as np
 

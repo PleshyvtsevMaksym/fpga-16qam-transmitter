@@ -1,4 +1,4 @@
-"""05-03 RF metrics: channel power in dBm, ACLR, harmonics and spurious (SFDR) from the analyzer PSD."""
+"""03 RF metrics: channel power in dBm, ACLR, harmonics and spurious (SFDR) from the analyzer PSD."""
 
 import numpy as np
 

@@ -1,4 +1,4 @@
-"""06 Pipelines: one per model folder 01-05."""
+"""06 Pipelines: one per model folder 01-04."""
 
 from importlib import import_module
 
@@ -10,6 +10,4 @@ run_physical_dac_pipeline = import_module(
     "06_pipeline.03_physical_dac_pipeline").run_physical_dac_pipeline
 run_analog_output_pipeline = import_module(
     "06_pipeline.04_analog_output_pipeline").run_analog_output_pipeline
-run_measurement_pipeline = import_module(
-    "06_pipeline.05_measurement_pipeline").run_measurement_pipeline
 

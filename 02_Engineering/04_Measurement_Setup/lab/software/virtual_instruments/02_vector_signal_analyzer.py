@@ -1,4 +1,4 @@
-"""05-02 Vector signal analyzer: IF demodulation, synchronization and EVM."""
+"""02 Vector signal analyzer: IF demodulation, synchronization and EVM."""
 
 import numpy as np
 

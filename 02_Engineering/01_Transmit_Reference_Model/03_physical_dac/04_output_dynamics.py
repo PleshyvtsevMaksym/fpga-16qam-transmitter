@@ -1,8 +1,8 @@
-"""03-04 Output dynamics: zero-order hold, glitches and settling of the DAC output."""
+"""03-04 Zero-order hold: the DAC holds every sample for one clock period."""
 
 import numpy as np
 
-from validation import check_integer, check_number, check_signal
+from validation import check_integer, check_signal
 
 
 # Hold every DAC sample for one clock period on an M times finer analog grid
@@ -20,97 +20,3 @@ def apply_zero_order_hold(
 
     # 3. Repeat every DAC sample M times
     return np.repeat(samples, int(oversampling))
-
-
-# Add a switching glitch at every DAC code change
-def add_dac_glitches(
-    analog_samples: np.ndarray,
-    oversampling: int,
-    analog_sampling_rate: float,
-    full_scale: float,
-    num_bits: int,
-    glitch_impulse: float | None,
-    glitch_duration: float,
-    full_scale_voltage: float
-) -> np.ndarray:
-    # 1. Input validation
-    check_signal(analog_samples, "Analog samples", "real", require_finite=False)
-    if glitch_impulse is not None and (not np.isfinite(glitch_impulse) or glitch_impulse <= 0):
-        raise ValueError("Glitch impulse must be positive or None.")
-
-    # 2. Bypass: no glitches
-    if glitch_impulse is None:
-        return analog_samples.copy()
-
-    check_integer("Oversampling", oversampling, 1)
-    if analog_samples.size % oversampling != 0:
-        raise ValueError("Analog length must be a multiple of the oversampling.")
-    check_integer("Number of bits", num_bits, 1)
-    check_number("Analog sampling rate", analog_sampling_rate, "positive")
-    check_number("Full scale", full_scale, "positive")
-    check_number("Glitch duration", glitch_duration, "positive")
-    check_number("Full-scale voltage", full_scale_voltage, "positive")
-
-    # 3. DAC levels (one per clock period) -> offset-binary codes
-    dac_levels = analog_samples[::oversampling]
-    lsb = 2 * full_scale / 2 ** num_bits
-    midscale_code = 2 ** (num_bits - 1)
-    codes = np.rint(dac_levels / lsb).astype(np.int64)
-    codes = np.clip(codes, -midscale_code, midscale_code - 1) + midscale_code
-
-    # 4. Toggled bits per transition (DAC idles at mid-scale before the first sample)
-    previous_codes = np.concatenate(([midscale_code], codes[:-1]))
-    changed_bits = np.bitwise_xor(previous_codes, codes)
-    toggles = np.zeros(codes.size, dtype=np.int64)
-    for bit in range(num_bits):
-        toggles += (changed_bits >> bit) & 1
-
-    # 5. Glitch area in signal units * s
-    area = glitch_impulse * toggles / num_bits
-    area = area / full_scale_voltage * full_scale
-
-    # 6. Rectangular pulse on the analog grid
-    glitch_length = max(1, int(round(glitch_duration * analog_sampling_rate)))
-    amplitudes = area * analog_sampling_rate / glitch_length
-
-    # 7. Pulses start at every DAC transition (overlapping pulses add)
-    impulse_train = np.zeros(analog_samples.size)
-    impulse_train[::oversampling] = amplitudes
-    glitches = np.convolve(impulse_train, np.ones(glitch_length))[:analog_samples.size]
-
-    return analog_samples + glitches
-
-
-# Apply the finite DAC settling as a single-pole (RC-like) response
-def apply_settling(
-    analog_samples: np.ndarray,
-    analog_sampling_rate: float,
-    settling_time: float | None,
-    settling_accuracy: float
-) -> np.ndarray:
-    # 1. Input validation
-    check_signal(analog_samples, "Analog samples", "real", require_finite=False)
-    if settling_time is not None and (not np.isfinite(settling_time) or settling_time <= 0):
-        raise ValueError("Settling time must be positive or None.")
-
-    # 2. Bypass: ideal (instant) settling
-    if settling_time is None:
-        return analog_samples.copy()
-
-    check_number("Analog sampling rate", analog_sampling_rate, "positive")
-    if not 0 < settling_accuracy < 1:
-        raise ValueError("Settling accuracy must be between 0 and 1.")
-
-    # 3. Time constant and discrete pole
-    tau = settling_time / np.log(1 / settling_accuracy)
-    alpha = 1 - np.exp(-1 / (tau * analog_sampling_rate))
-
-    # 4. Impulse response h[k] = alpha * (1 - alpha)^k, cut below 1e-12
-    if alpha < 1:
-        num_taps = int(np.ceil(np.log(1e-12) / np.log(1 - alpha))) + 1
-    else:
-        num_taps = 1
-    impulse_response = alpha * (1 - alpha) ** np.arange(num_taps)
-
-    # 5. Same recursion as y[k] = y[k-1] + alpha*(x[k] - y[k-1]), as FIR convolution
-    return np.convolve(analog_samples, impulse_response)[:analog_samples.size]
