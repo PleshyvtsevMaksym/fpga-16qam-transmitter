@@ -1,0 +1,17 @@
+# Instrument settings shared by every level (level_0 ... level_3).
+# A script that needs another value changes it in its own code, not here.
+
+[scope]                                  # RIGOL MSO1074Z
+resource = ""                            # "" = first RIGOL USB resource; LAN e.g. "TCPIP0::192.168.1.50::INSTR"
+visa_library = ""                        # "" = NI-VISA if installed, else pyvisa-py ("@py")
+timeout_ms = 5000
+
+[scope.capture]
+channel = 1                              # 1 ... 4
+mode = "NORM"                            # NORM = screen data; RAW = internal memory, scope must be stopped
+                                         # (RIGOL DS1000Z programming guide, :WAVeform:MODE, p. 2-177)
+
+[generator]                              # Aim-TTi TGF4162
+port = ""                                # "" = first Aim-TTi COM port; else e.g. "COM5"
+usb_vid = 0x103E                         # Aim-TTi USB vendor id, used to find the port; check in Device Manager
+timeout_s = 2.0
