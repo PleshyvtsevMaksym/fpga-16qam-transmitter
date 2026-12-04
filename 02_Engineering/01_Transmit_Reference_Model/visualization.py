@@ -3,8 +3,8 @@ Figures of the 16-QAM transmitter model, in the order the signal passes the chai
 
     1 Symbol mapping (01)          2 Pulse shaping (01)
     3 FPGA output, bit-true vs ideal (02)
-    4 DAC transfer curve (03-01..03)   5 DAC clock (03-04..05)
-    6 DAC output dynamics (03-06..07)  7 Analog output in volts (03-08, 04)
+    4 DAC transfer curve (03-01..03)   5 DAC clock (03-03..05)
+    6 DAC output dynamics (03-04..07)  7 Analog output in volts (03-06, 04)
     8 Instruments at the TX output (05)  9 EVM sweep (05)
     (theory) AWGN constellation
 
@@ -484,12 +484,12 @@ def plot_analog_output(
     num_samples: int
 ):
     """
-    Figure 7: DAC pins (03-08), filter input/output (04-01), load voltage (04-02).
+    Figure 7: DAC pins (03-06), filter input/output (04-01), load voltage (04-02).
 
     Parameters
     ----------
     electrical : dict
-        03-08 result (signal, unit, pin currents).
+        03-06 result (signal, unit, pin currents).
     analog : dict
         04 pipeline result (filtered, output, ...).
     analog_sampling_rate : float
@@ -515,7 +515,7 @@ def plot_analog_output(
     else:
         ax_dac.step(t, electrical["signal"][k], where="post", color=DAC_COLOR, label="VOUT")
         ax_dac.set_ylabel("Voltage (V)")
-    ax_dac.set_title("03-08 DAC output pins")
+    ax_dac.set_title("03-06 DAC output pins")
     ax_dac.legend(loc="upper right")
 
     # 2. Reconstruction filter: input and output voltage

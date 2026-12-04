@@ -38,9 +38,9 @@ SHOW_SYMBOL_MAPPING = True        # 1  01 mapping
 SHOW_PULSE_SHAPING = True         # 2  01 RRC
 SHOW_FPGA_OUTPUT = True           # 3  02 bit-true vs ideal
 SHOW_DAC_TRANSFER = True          # 4  03-01..03
-SHOW_DAC_CLOCK = True             # 5  03-04..05
-SHOW_DAC_OUTPUT = True            # 6  03-06..07
-SHOW_ANALOG_OUTPUT = True         # 7  03-08, 04-01..02 (volts on the load)
+SHOW_DAC_CLOCK = True             # 5  03-03..05
+SHOW_DAC_OUTPUT = True            # 6  03-04..07
+SHOW_ANALOG_OUTPUT = True         # 7  03-06, 04-01..02 (volts on the load)
 SHOW_MEASUREMENT = True           # 8  05 instruments
 SHOW_EVM_VS_NSD = True            # 9  05 sweep
 SHOW_THEORY_AWGN = False          # theory illustration
@@ -261,11 +261,11 @@ def run_hardware(fpga, **overrides):
 
 
 def print_electrical_report(electrical, analog):
-    """Terminal lines for 03-08 and 04: physical levels from the DAC pins to the load."""
+    """Terminal lines for 03-06 and 04: physical levels from the DAC pins to the load."""
 
     unit = electrical["unit"]
     scale, name = (1e3, "mA") if unit == "A" else (1.0, "V")
-    print(f"{'DAC output (03-08)':<28}: {output_label()}, "
+    print(f"{'DAC output (03-06)':<28}: {output_label()}, "
           f"{electrical['full_scale'] * scale:.4g} {name} peak at FS, DC {electrical['dc_level'] * scale:.4g} {name}")
     load = analog["load_impedance"]
     line = (f"{'Load voltage (04-02)':<28}: {analog['full_scale']:.4g} V peak at FS, "
@@ -306,7 +306,7 @@ def print_scope_report(scope):
 
 
 def output_label():
-    """03-08 configuration in one line, e.g. "current differential, 20 mA, I/V 25 ohm"."""
+    """03-06 configuration in one line, e.g. "current differential, 20 mA, I/V 25 ohm"."""
 
     if params.DAC_OUTPUT_TYPE == "voltage":
         return (f"voltage, {params.DAC_OUTPUT_FULL_SCALE_V:g} V FS, "

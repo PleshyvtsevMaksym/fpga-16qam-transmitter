@@ -1,7 +1,7 @@
 """
 04 Analog output pipeline: DAC electrical output -> voltage on the load.
 
-    DAC electrical output (03-08, V, differential across R4 / R5)
+    DAC electrical output (03-06, V, differential across R4 / R5)
       -> 06 transformer            SWB1010 1:1: gain, magnetising high-pass, leakage low-pass
       -> 01 reconstruction filter   type, order, cutoff, ripple, stopband (ideal prototype)
          or 07 LC ladder            the real board filter from its C / L values (filter_lc)
@@ -11,7 +11,7 @@
       -> Zout + 05 coaxial cable    back-termination, lossy line, load (None length = divider only)
       = transmitter output: voltage on the load at the cable end (what the instruments see)
 
-Reference planes: DAC_PINS (03-08 electrical), FILTER_OUTPUT ("filtered"),
+Reference planes: DAC_PINS (03-06 electrical), FILTER_OUTPUT ("filtered"),
 AMPLIFIER_OUTPUT ("amplifier", source before Zout), CABLE_INPUT ("cable_input"),
 CABLE_OUTPUT ("output" / "load_clean", the load).
 """
@@ -80,7 +80,7 @@ def run_analog_output_pipeline(
     Parameters
     ----------
     electrical : dict
-        03-08 result: "signal", "unit", "full_scale", "dc_level".
+        03-06 result: "signal", "unit", "full_scale", "dc_level".
     sampling_rate : float
         Sample rate of the signal in Hz (analog grid Fs_a).
     filter_type, filter_order, filter_cutoff_hz : str or None, int, float
@@ -130,7 +130,7 @@ def run_analog_output_pipeline(
 
     # 1. Input validation
     if not isinstance(electrical, dict) or not {"signal", "unit", "full_scale", "dc_level"} <= set(electrical):
-        raise ValueError("Electrical output must be the 03-08 result dict.")
+        raise ValueError("Electrical output must be the 03-06 result dict.")
     samples = electrical["signal"]
     if not isinstance(samples, np.ndarray) or samples.ndim != 1 or samples.size == 0:
         raise ValueError("DAC output must be a non-empty 1D NumPy array.")
@@ -138,7 +138,7 @@ def run_analog_output_pipeline(
         raise ValueError("Sampling rate must be positive and finite.")
     if electrical["unit"] != "V":
         raise ValueError("The analog output needs a voltage: the DAC output is a current (A); "
-                         "set the 03-08 I/V conversion (transimpedance).")
+                         "set the 03-06 I/V conversion (transimpedance).")
 
     # 2. 04-06 Transformer: differential voltage of R4 / R5 -> single-ended filter input
     tr_gain = 1.0

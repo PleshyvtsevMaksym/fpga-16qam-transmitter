@@ -1,4 +1,4 @@
-"""03-06 Output dynamics: zero-order hold, glitches and settling of the DAC output."""
+"""03-04 Output dynamics: zero-order hold, glitches and settling of the DAC output."""
 
 import numpy as np
 

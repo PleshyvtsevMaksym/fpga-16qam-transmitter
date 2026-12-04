@@ -1,4 +1,4 @@
-"""03-08 DAC analog output: model signal -> physical volts or amperes at the DAC pins."""
+"""03-06 DAC analog output: model signal -> physical volts or amperes at the DAC pins."""
 
 import numpy as np
 
@@ -37,7 +37,7 @@ def convert_dac_output(
     Parameters
     ----------
     samples : np.ndarray
-        DAC output in model units on the analog grid (03-01 ... 03-07).
+        DAC output in model units on the analog grid (03-01 ... 03-05).
     full_scale : float
         Model value of digital full scale (peak), same units as samples.
     output_type : str

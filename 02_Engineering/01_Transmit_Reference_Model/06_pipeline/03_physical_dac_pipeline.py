@@ -5,14 +5,12 @@ Physical order, every step takes datasheet values:
 
     FPGA samples / codes                                       (Fs)
       -> 01 quantization            DAC bits, back-off
-      -> 02 nonlinearity            HD2/HD3 in dBc
-      -> 03 offset and gain error   % FSR
-      -> 04 clock jitter            oscillator + DAC RMS jitter
-      -> 05 phase noise             oscillator L(f) mask
-      -> 06 output dynamics         ZOH -> glitches -> settling (Fs_a = M * Fs)
-      -> 07 DAC output noise        NSD in dBFS/Hz              (Fs_a)
-      -> 09 supply                  +3V3 -> ferrite + C -> AVDD (DC check), ripple via PSRR
-      -> 08 analog output           model units -> V or A at the pins
+      -> 02 static errors           HD2/HD3 in dBc, offset and gain error in % FSR
+      -> 03 clock                   oscillator + DAC RMS jitter, oscillator L(f) mask
+      -> 04 output dynamics         ZOH -> glitches -> settling (Fs_a = M * Fs)
+      -> 05 DAC output noise        NSD in dBFS/Hz              (Fs_a)
+      -> 07 supply                  +3V3 -> ferrite + C -> AVDD (DC check), ripple via PSRR
+      -> 06 analog output           model units -> V or A at the pins
       = DAC electrical output on the analog grid (goes to 04 analog output)
 """
 
@@ -72,7 +70,7 @@ def run_physical_dac_pipeline(
 
     Adds the DAC errors in hardware order (quantization, HD2/HD3, offset/gain,
     jitter, phase noise, ZOH/glitches/settling at Fs_a = M * Fs, noise), then
-    converts to volts or amps at the pins (03-08). None switches an error off.
+    converts to volts or amps at the pins (03-06). None switches an error off.
 
     Parameters
     ----------
@@ -103,15 +101,15 @@ def run_physical_dac_pipeline(
     dac_nsd_dbfs_hz : float or None
         DAC noise spectral density in dBFS/Hz.
     dac_output_type, dac_output_full_scale_v, dac_output_midscale_v : str, float or None
-        03-08 output type ("voltage"/"current"); voltage DAC full scale and mid-scale, V.
+        03-06 output type ("voltage"/"current"); voltage DAC full scale and mid-scale, V.
     dac_current_mode, dac_full_scale_current_a : str or None, float or None
-        03-08 current DAC mode and full-scale current, A.
+        03-06 current DAC mode and full-scale current, A.
     dac_iv_transimpedance_ohm, dac_iv_bias_v : float or None
-        03-08 I/V conversion gain (ohm) and DC bias (V); None = output stays a current.
+        03-06 I/V conversion gain (ohm) and DC bias (V); None = output stays a current.
     seed : int or None
         Base random seed (each random effect gets seed + k).
     dac_supply : dict or None
-        03-09 apply_supply_ripple keyword arguments (supply_v, load_a, ripple_v, ripple_hz,
+        03-07 apply_supply_ripple keyword arguments (supply_v, load_a, ripple_v, ripple_hz,
         psrr_pct_fsr_per_v, ferrite_*, capacitors); None = ideal supply.
 
     Returns
@@ -119,9 +117,9 @@ def run_physical_dac_pipeline(
     dict
         Signal after every step ("quantized", "static", "clocked" at Fs;
         "held", "glitched", "output" at Fs_a, in model units),
-        "electrical" (03-08 dict: "signal" in V or A, "unit", "full_scale",
+        "electrical" (03-06 dict: "signal" in V or A, "unit", "full_scale",
         "dc_level", pin currents), "analog_sampling_rate", "full_scale",
-        "supply" (03-09: "avdd_v", "avdd_ripple_v", "error_dbfs"; None = ideal supply).
+        "supply" (03-07: "avdd_v", "avdd_ripple_v", "error_dbfs"; None = ideal supply).
     """
 
     # 0. Separate random streams for the random effects

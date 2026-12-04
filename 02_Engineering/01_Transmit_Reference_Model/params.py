@@ -121,7 +121,7 @@ DAC_GLITCH_DURATION_S = 2e-9       # [ASSUMPTION] glitch duration, s (not in the
 DAC_SETTLING_TIME_S = _DAC["settling_s"]    # [DS AD9744] settling time to 0.1 %, s
 DAC_SETTLING_ACCURACY = 1e-3       # [DS AD9744] accuracy the settling time refers to (0.1 %)
 
-# 5.7 DAC electrical output (03-08): model units -> V or A at the DAC pins
+# 5.7 DAC electrical output (03-06): model units -> V or A at the DAC pins
 DAC_OUTPUT_TYPE = "current"        # [DS AD9744] complementary current outputs IOUTA / IOUTB
 # Voltage DAC only (else None)
 DAC_OUTPUT_FULL_SCALE_V = None     # [DS AD9744] not used: current DAC
@@ -139,7 +139,7 @@ DAC_IV_BIAS_V = 0.0                # [SCH R2, R3] resistors go to GND: no DC bia
 DAC_INPUT_FORMAT = "straight binary"  # [SCH R4 / DS AD9744] MODE to GND = straight binary: FPGA sends an unsigned code
 
 # 5.8 DAC board supply (CABLE_IN + POWER blocks): 3.3 V from the Nexys Pmod through FFC J1, no own regulator.
-# Model 03-09: AVDD DC check and +3V3 ripple -> FB1 + C1 + C2 -> AVDD -> output via PSRR.
+# Model 03-07: AVDD DC check and +3V3 ripple -> FB1 + C1 + C2 -> AVDD -> output via PSRR.
 SUPPLY_V = 3.3                     # [DS Nexys A7 reference manual] Pmod VCC pins 6, 12 = 3.3 V
 SUPPLY_AVDD_A = 33e-3              # [DS AD9744] AVDD current typ. at I_FS 20 mA
 SUPPLY_DVDD_A = 8e-3               # [ASSUMPTION] DVDD current at 50 MSa/s (datasheet gives it at other clock rates)
@@ -157,7 +157,7 @@ SUPPLY_AVDD_CAPACITORS = [         # [SCH C1, C2] (C, ESR, ESL) at AVDD: 10 uF X
 DAC_SUPPLY = dict(supply_v=SUPPLY_V, load_a=SUPPLY_AVDD_A, ripple_v=SUPPLY_RIPPLE_V, ripple_hz=SUPPLY_RIPPLE_HZ,
                   psrr_pct_fsr_per_v=SUPPLY_PSRR_AVDD_PCT_FSR_V, ferrite_dcr_ohm=SUPPLY_FERRITE_DCR_OHM,
                   ferrite_l_h=SUPPLY_FERRITE_L_H, ferrite_z100_ohm=SUPPLY_FERRITE_Z100_OHM,
-                  capacitors=SUPPLY_AVDD_CAPACITORS)   # [DERIVED] 03-09 keywords from 5.8; None = ideal supply
+                  capacitors=SUPPLY_AVDD_CAPACITORS)   # [DERIVED] 03-07 keywords from 5.8; None = ideal supply
 
 
 # ============================================================

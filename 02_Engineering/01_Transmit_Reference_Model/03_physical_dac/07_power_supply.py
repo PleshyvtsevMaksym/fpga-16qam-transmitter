@@ -1,4 +1,4 @@
-"""03-09 DAC supply: +3V3 from the Pmod -> ferrite FB1 + 10 uF + 100 nF -> AVDD -> output via PSRR."""
+"""03-07 DAC supply: +3V3 from the Pmod -> ferrite FB1 + 10 uF + 100 nF -> AVDD -> output via PSRR."""
 
 import numpy as np
 

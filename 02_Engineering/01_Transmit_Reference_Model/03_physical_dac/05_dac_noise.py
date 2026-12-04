@@ -1,4 +1,4 @@
-"""03-07 DAC noise: white output noise of the DAC from its datasheet NSD."""
+"""03-05 DAC noise: white output noise of the DAC from its datasheet NSD."""
 
 import numpy as np
 
@@ -27,7 +27,7 @@ def add_dac_noise(
     full_scale : float
         Signal value at DAC full scale.
     sampling_rate : float
-        Sample rate of the samples in Hz (analog grid rate after 03-06).
+        Sample rate of the samples in Hz (analog grid rate after 03-04).
     seed : int or None
         Random seed (repeatable results).
 

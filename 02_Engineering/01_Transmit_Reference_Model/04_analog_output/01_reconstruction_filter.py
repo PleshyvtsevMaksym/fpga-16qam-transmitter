@@ -32,12 +32,12 @@ def apply_reconstruction_filter(
     Keeps the signal and suppresses the DAC images at k * Fs +- f_IF.
     The analog filter (butter, bessel, cheby1, ellip) is made digital with the
     bilinear transform and pre-warped cutoff; causal, so the delay is real.
-    Input must be a voltage: a current DAC needs the I/V stage of 03-08.
+    Input must be a voltage: a current DAC needs the I/V stage of 03-06.
 
     Parameters
     ----------
     samples : np.ndarray
-        DAC electrical output on the analog grid (03-08), in unit.
+        DAC electrical output on the analog grid (03-06), in unit.
     unit : str
         Unit of samples; must be "V" ("A" is refused: set the DAC I/V conversion).
     sampling_rate : float

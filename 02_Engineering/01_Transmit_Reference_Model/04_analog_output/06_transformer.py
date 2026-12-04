@@ -36,7 +36,7 @@ def apply_transformer(
     Parameters
     ----------
     samples : np.ndarray
-        Differential voltage across the I/V resistors (03-08), V.
+        Differential voltage across the I/V resistors (03-06), V.
     unit : str
         Unit of samples; must be "V".
     sampling_rate : float
