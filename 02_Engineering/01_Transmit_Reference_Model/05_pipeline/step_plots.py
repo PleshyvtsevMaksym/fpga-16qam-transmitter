@@ -1,4 +1,4 @@
-"""06 Step plots: one simple figure per model step."""
+"""05 Step plots: one simple figure per model step."""
 
 import matplotlib.pyplot as plt
 import numpy as np

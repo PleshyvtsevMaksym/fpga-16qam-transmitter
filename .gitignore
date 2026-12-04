@@ -3,3 +3,6 @@
 !/.gitignore
 !/02_Engineering/
 !/05_Measurements/
+
+# Internal AI tools (tests, graph report): local only, not part of the thesis
+/02_Engineering/06_Internal_Tools/

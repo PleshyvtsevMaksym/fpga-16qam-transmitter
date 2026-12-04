@@ -10,7 +10,7 @@ from model_measurement import measure, report
 
 import params
 
-_pipeline = import_module("06_pipeline")
+_pipeline = import_module("05_pipeline")
 run_ideal_reference_pipeline = _pipeline.run_ideal_reference_pipeline
 run_bit_true_fpga_pipeline = _pipeline.run_bit_true_fpga_pipeline
 

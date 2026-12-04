@@ -11,7 +11,7 @@ from model_measurement import measure, report
 import params
 
 compute_full_scale = import_module("03_physical_dac").compute_full_scale
-run_ideal_reference_pipeline = import_module("06_pipeline").run_ideal_reference_pipeline
+run_ideal_reference_pipeline = import_module("05_pipeline").run_ideal_reference_pipeline
 
 
 def main():

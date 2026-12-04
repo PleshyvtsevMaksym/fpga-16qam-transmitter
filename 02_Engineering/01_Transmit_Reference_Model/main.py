@@ -4,12 +4,12 @@ from importlib import import_module
 
 import params
 
-_pipeline = import_module("06_pipeline")
+_pipeline = import_module("05_pipeline")
 run_ideal_reference_pipeline = _pipeline.run_ideal_reference_pipeline
 run_bit_true_fpga_pipeline = _pipeline.run_bit_true_fpga_pipeline
 run_physical_dac_pipeline = _pipeline.run_physical_dac_pipeline
 run_analog_output_pipeline = _pipeline.run_analog_output_pipeline
-step_plots = import_module("06_pipeline.step_plots")
+step_plots = import_module("05_pipeline.step_plots")
 
 
 # FPGA model that feeds the hardware: True = bit-true fixed-point FPGA,
