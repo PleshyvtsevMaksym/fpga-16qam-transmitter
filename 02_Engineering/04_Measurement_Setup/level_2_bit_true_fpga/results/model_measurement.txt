@@ -1,0 +1,4 @@
+Level 2: bit-true FPGA
+EVM:                0.02 % (target 3.89 %)
+Channel power:      -6.84 dBFS
+ACLR lower / upper: 69.1 / 61.6 dB (target 38.2 dB)

@@ -1,0 +1,5 @@
+Level 3: transmit model on the load
+EVM:                0.24 % (target 3.89 %)
+Channel power:      -7.29 dBFS
+ACLR lower / upper: 62.8 / 59.7 dB (target 38.2 dB)
+Channel power:      -9.36 dBm

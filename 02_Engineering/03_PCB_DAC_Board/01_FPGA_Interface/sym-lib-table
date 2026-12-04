@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "DAC_components")(type "Table")(uri "${KIPRJMOD}/../DAC_components/sym-lib-table")(options "")(descr "Shared board components, one library per part (see DAC_components/README.md)"))
+)

@@ -1,0 +1,19 @@
+# KiCad backups, autosave, locks, caches
+*-backups/
+*.kicad_prl
+fp-info-cache
+*.lck
+~*.lck
+_autosave-*
+\#auto_saved_files#
+*.bak
+*.kicad_sch-bak
+*.kicad_pcb-bak
+*-bak
+*-rescue.kicad_sym
+*.tmp
+# Temporary exports (final production/ files are tracked)
+production/**/*.tmp
+# KiCad 10 local history
+.history/
+*.kicad_sch.orig
