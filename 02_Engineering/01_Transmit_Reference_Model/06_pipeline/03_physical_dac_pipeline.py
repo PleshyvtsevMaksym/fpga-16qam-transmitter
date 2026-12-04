@@ -1,18 +1,4 @@
-"""
-03 Physical DAC pipeline: FPGA output -> analog DAC output.
-
-Physical order, every step takes datasheet values:
-
-    FPGA samples / codes                                       (Fs)
-      -> 01 quantization            DAC bits, back-off
-      -> 02 static errors           HD2/HD3 in dBc, offset and gain error in % FSR
-      -> 03 clock                   oscillator + DAC RMS jitter, oscillator L(f) mask
-      -> 04 output dynamics         ZOH -> glitches -> settling (Fs_a = M * Fs)
-      -> 05 DAC output noise        NSD in dBFS/Hz              (Fs_a)
-      -> 07 supply                  +3V3 -> ferrite + C -> AVDD (DC check), ripple via PSRR
-      -> 06 analog output           model units -> V or A at the pins
-      = DAC electrical output on the analog grid (goes to 04 analog output)
-"""
+"""03 Physical DAC pipeline: quantization -> static errors -> clock -> ZOH, glitches, settling -> noise -> supply -> pins."""
 
 from importlib import import_module
 
@@ -66,9 +52,11 @@ def run_physical_dac_pipeline(
     seed: int | None,
     dac_supply: dict | None
 ) -> dict:
-    # 0. Separate random streams for the random effects
-    def effect_seed(index):
-        return None if seed is None else seed + index
+    # 0. One seed per random effect (None = new random numbers every run)
+    if seed is None:
+        jitter_seed, noise_seed, phase_noise_seed = None, None, None
+    else:
+        jitter_seed, noise_seed, phase_noise_seed = seed, seed + 1, seed + 2
 
     # 1. DAC full scale set by the FPGA output scaling (back-off)
     if full_scale is None:
@@ -86,11 +74,11 @@ def run_physical_dac_pipeline(
 
     # 3. Clock: white jitter and phase noise of the update instants
     signal = add_clock_jitter(
-        signal, clock_jitter_rms, sampling_rate, dac_jitter_rms, effect_seed(0),
+        signal, clock_jitter_rms, sampling_rate, dac_jitter_rms, jitter_seed,
     )
     signal = add_clock_phase_noise(
         signal, sampling_rate, clock_phase_noise_offsets_hz,
-        clock_phase_noise_dbc_hz, effect_seed(2),
+        clock_phase_noise_dbc_hz, phase_noise_seed,
     )
     clocked = signal
 
@@ -113,17 +101,16 @@ def run_physical_dac_pipeline(
 
     # 5. DAC output noise floor over the analog bandwidth
     signal = add_dac_noise(
-        signal, dac_nsd_dbfs_hz, full_scale, analog_rate, effect_seed(1),
+        signal, dac_nsd_dbfs_hz, full_scale, analog_rate, noise_seed,
     )
 
-    # 5b. Supply: AVDD DC check and the +3V3 ripple through ferrite, capacitors and PSRR
+    # 6. Supply: AVDD DC check and the +3V3 ripple through ferrite, capacitors and PSRR
     supply = None
     if dac_supply is not None:
         supply = apply_supply_ripple(signal, full_scale, analog_rate, **dac_supply)
-        signal = supply["signal"]
-        supply = {k: v for k, v in supply.items() if k != "signal"}
+        signal = supply.pop("signal")
 
-    # 6. Electrical output: volts or amperes at the DAC pins (pure scaling,
+    # 7. Electrical output: volts or amperes at the DAC pins (pure scaling,
     #    every impairment above is already in the signal)
     electrical = convert_dac_output(
         signal, full_scale, dac_output_type, dac_output_full_scale_v, dac_output_midscale_v,
@@ -134,11 +121,11 @@ def run_physical_dac_pipeline(
         "full_scale": full_scale,
         "analog_sampling_rate": analog_rate,
         "quantized": quantized,     # 01, Fs
-        "static": static,           # 01-03 transfer curve, Fs
-        "clocked": clocked,         # 04-05 clock, Fs
-        "held": held,               # 06 ZOH, Fs_a
-        "glitched": glitched,       # 06 glitches, Fs_a
-        "output": signal,           # 06 settling + 07 noise, Fs_a (model units)
-        "electrical": electrical,   # 08 V or A at the DAC pins, Fs_a
-        "supply": supply,           # 09 AVDD DC / ripple
+        "static": static,           # 01-02 transfer curve, Fs
+        "clocked": clocked,         # 03 clock, Fs
+        "held": held,               # 04 ZOH, Fs_a
+        "glitched": glitched,       # 04 glitches, Fs_a
+        "output": signal,           # 04 settling + 05 noise + 07 supply, Fs_a (model units)
+        "electrical": electrical,   # 06 V or A at the DAC pins, Fs_a
+        "supply": supply,           # 07 AVDD DC / ripple
     }

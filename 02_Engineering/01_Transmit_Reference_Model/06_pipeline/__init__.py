@@ -1,18 +1,4 @@
-"""
-Pipelines of the transmitter model, one per model folder (01-05).
-
-    run_ideal_reference_pipeline   01 ideal reference -> ideal IF samples
-    run_bit_true_fpga_pipeline     02 bit-true FPGA -> DAC codes (+ IF in ideal units)
-    run_physical_dac_pipeline      03 physical DAC -> DAC output
-    run_analog_output_pipeline     04 analog output -> transmitter output
-    run_measurement_pipeline       05 instruments -> spectrum, symbols, EVM
-    step_plots                     one simple figure per step (06_pipeline/step_plots.py)
-
-The file names start with a digit, so they are loaded with
-importlib.import_module() and re-exported here:
-
-    from pipeline import run_ideal_reference_pipeline
-"""
+"""06 Pipelines: one per model folder 01-05."""
 
 from importlib import import_module
 

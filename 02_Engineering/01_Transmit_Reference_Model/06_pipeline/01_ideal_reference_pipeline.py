@@ -1,10 +1,4 @@
-"""
-01 Ideal reference pipeline: the transmitter in floating point.
-
-    PRBS15 -> differential coding -> EN 300 429 16-QAM -> normalization -> upsampling -> RRC FIR -> ideal IF
-
-It is the mathematical reference that every other model is compared with.
-"""
+"""01 Ideal reference pipeline: PRBS -> differential coding -> 16-QAM -> normalization -> upsampling -> RRC -> IF."""
 
 from importlib import import_module
 

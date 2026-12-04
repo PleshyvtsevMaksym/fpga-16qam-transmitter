@@ -1,12 +1,4 @@
-"""
-04-01 Reconstruction filter: analog low-pass after the DAC.
-
-    apply_lc_ladder_filter    the real board filter: 5th-order LC ladder C1 - L2//Cp2 - C3 - L4//Cp4 - C5
-                              (C11..C15, L12, L14), part values per variant (Butterworth, Chebyshev,
-                              elliptic, Bessel), parasitics and source / load resistance
-    lc_ladder_response        its analog frequency response (ABCD)
-    apply_reconstruction_filter  ideal prototype (butter, bessel, cheby1, ellip) for the design studies
-"""
+"""04-01 Reconstruction filter: the board LC ladder and ideal prototypes for the design studies."""
 
 import numpy as np
 from scipy import signal

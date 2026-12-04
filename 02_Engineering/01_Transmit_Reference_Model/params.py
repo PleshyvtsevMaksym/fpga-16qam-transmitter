@@ -193,13 +193,23 @@ RECON_LC_TOLERANCE = 0.05               # [DS Coilcraft 1008CS "J", Murata GRM..
 
 # 04-01 apply_lc_ladder_filter keywords for one variant: part values + datasheet parasitics by nominal L
 def recon_lc_settings(values):
-    data = {k: RECON_LC_INDUCTOR_DATA[round(values[k] * 1e9)] for k in ("L2", "L4")}
-    return dict(values=values, source_ohm=RECON_LC_SOURCE_OHM, load_ohm=RECON_LC_LOAD_OHM,
-                inductor_dcr_ohm={k: v[0] for k, v in data.items()},
-                inductor_srf_hz={k: v[1] for k, v in data.items()}, capacitor_esl_h=RECON_LC_CAPACITOR_ESL_H)
+    dcr_l2, srf_l2 = RECON_LC_INDUCTOR_DATA[round(values["L2"] * 1e9)]
+    dcr_l4, srf_l4 = RECON_LC_INDUCTOR_DATA[round(values["L4"] * 1e9)]
+    return dict(
+        values=values,
+        source_ohm=RECON_LC_SOURCE_OHM,
+        load_ohm=RECON_LC_LOAD_OHM,
+        inductor_dcr_ohm={"L2": dcr_l2, "L4": dcr_l4},
+        inductor_srf_hz={"L2": srf_l2, "L4": srf_l4},
+        capacitor_esl_h=RECON_LC_CAPACITOR_ESL_H,
+    )
 
 
-RECON_LC = None if RECON_LC_VARIANT is None else recon_lc_settings(RECON_LC_VARIANTS[RECON_LC_VARIANT])   # [DERIVED] 04-01 keywords of the chosen variant
+# [DERIVED] 04-01 keywords of the chosen variant; None = ideal prototype filter
+if RECON_LC_VARIANT is None:
+    RECON_LC = None
+else:
+    RECON_LC = recon_lc_settings(RECON_LC_VARIANTS[RECON_LC_VARIANT])
 
 # 6.2 Output stage (04-02)
 OUTPUT_BUFFER_ENABLED = False      # [DESIGN DSP-014] passive board, no op-amp

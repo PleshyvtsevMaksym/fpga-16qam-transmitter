@@ -1,12 +1,4 @@
-"""
-02 Bit-true FPGA pipeline: the transmitter as the FPGA computes it.
-
-    integer symbols -> fixed-point FIR -> rounding / saturation
-    -> DDS/NCO -> I*cos - Q*sin -> output gain -> DAC codes
-
-Every value is an integer of the width set in params (section 4). The
-DAC codes are the golden reference for the HDL testbench.
-"""
+"""02 Bit-true FPGA pipeline: the same chain in integers; the DAC codes are the golden reference for the HDL testbench."""
 
 from importlib import import_module
 
@@ -73,7 +65,11 @@ def run_bit_true_fpga_pipeline():
     #    is 3 * the largest sum of |h| over one phase.
     acc_i = np.convolve(upsampled_i, rrc_int)
     acc_q = np.convolve(upsampled_q, rrc_int)
-    worst_case = 3 * max(int(np.sum(np.abs(rrc_int[p::sps]))) for p in range(sps))
+    largest_phase_sum = 0
+    for phase in range(sps):
+        phase_sum = int(np.sum(np.abs(rrc_int[phase::sps])))
+        largest_phase_sum = max(largest_phase_sum, phase_sum)
+    worst_case = 3 * largest_phase_sum
     accumulator_bits = required_bits(worst_case)
 
     # 5. Drop LSBs to the FIR output width (worst case never overflows)

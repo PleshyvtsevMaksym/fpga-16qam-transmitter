@@ -1,12 +1,4 @@
-"""
-05 Measurement pipeline: what the laboratory instruments report.
-
-    transmitter output
-      -> 01 spectrum analyzer         PSD in dBFS/Hz (RBW)
-      -> 02 vector signal analyzer    sync, symbols, EVM
-      -> 03 RF metrics                channel power (dBm), ACLR, harmonics, spurious / SFDR
-      -> 04 oscilloscope              bandwidth, sample rate, 8-bit ADC, noise; Vpp, Vrms
-"""
+"""05 Measurement pipeline: spectrum analyzer, vector signal analyzer, RF metrics, oscilloscope."""
 
 from importlib import import_module
 

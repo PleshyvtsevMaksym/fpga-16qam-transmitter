@@ -1,13 +1,17 @@
 """01-02 16-QAM mapping: EN 300 429 Fig. 7 with differential coding of the 2 MSBs (cl. 8)."""
 
 
-# EN 300 429 Fig. 7: symbol bits (Ik, Qk, b1, b0) -> integer point (I, Q).
-# Rows Q = +3 ... -3, columns I = -3 ... +3; quadrants 2 ... 4 are quadrant 1 rotated (Table 1).
-EN300429_TABLE = {}
-for _q, _row in zip((3, 1, -1, -3), ("1011 1001 0010 0011", "1010 1000 0000 0001",
-                                     "1101 1100 0100 0110", "1111 1110 0101 0111")):
-    for _i, _label in zip((-3, -1, 1, 3), _row.split()):
-        EN300429_TABLE[tuple(int(b) for b in _label)] = (_i, _q)
+# EN 300 429 Fig. 7: symbol bits (Ik, Qk, b1, b0) -> integer point (I, Q)
+EN300429_TABLE = {
+    # Q = +3
+    (1, 0, 1, 1): (-3, 3), (1, 0, 0, 1): (-1, 3), (0, 0, 1, 0): (1, 3), (0, 0, 1, 1): (3, 3),
+    # Q = +1
+    (1, 0, 1, 0): (-3, 1), (1, 0, 0, 0): (-1, 1), (0, 0, 0, 0): (1, 1), (0, 0, 0, 1): (3, 1),
+    # Q = -1
+    (1, 1, 0, 1): (-3, -1), (1, 1, 0, 0): (-1, -1), (0, 1, 0, 0): (1, -1), (0, 1, 1, 0): (3, -1),
+    # Q = -3
+    (1, 1, 1, 1): (-3, -3), (1, 1, 1, 0): (-1, -3), (0, 1, 0, 1): (1, -3), (0, 1, 1, 1): (3, -3),
+}
 
 
 # Input check: whole 4-bit symbols, only 0 and 1

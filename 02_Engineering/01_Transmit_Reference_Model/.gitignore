@@ -36,7 +36,6 @@ Thumbs.db
 /results/*
 !/results/.gitkeep
 
-# Local only: test suite, PDF graph report and its plot helpers
+# Local only: test suite and PDF graph report
 /07_graph_report/
 /08_tests/
-/visualization.py

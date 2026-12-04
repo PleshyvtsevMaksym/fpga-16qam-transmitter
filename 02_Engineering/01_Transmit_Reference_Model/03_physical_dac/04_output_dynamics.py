@@ -46,11 +46,10 @@ def add_dac_glitches(
     if analog_samples.size % oversampling != 0:
         raise ValueError("Analog length must be a multiple of the oversampling.")
     check_integer("Number of bits", num_bits, 1)
-    for name, value in (("Analog sampling rate", analog_sampling_rate),
-                        ("Full scale", full_scale),
-                        ("Glitch duration", glitch_duration),
-                        ("Full-scale voltage", full_scale_voltage)):
-        check_number(name, value, "positive")
+    check_number("Analog sampling rate", analog_sampling_rate, "positive")
+    check_number("Full scale", full_scale, "positive")
+    check_number("Glitch duration", glitch_duration, "positive")
+    check_number("Full-scale voltage", full_scale_voltage, "positive")
 
     # 3. DAC levels (one per clock period) -> offset-binary codes
     dac_levels = analog_samples[::oversampling]
@@ -107,7 +106,10 @@ def apply_settling(
     alpha = 1 - np.exp(-1 / (tau * analog_sampling_rate))
 
     # 4. Impulse response h[k] = alpha * (1 - alpha)^k, cut below 1e-12
-    num_taps = int(np.ceil(np.log(1e-12) / np.log(1 - alpha))) + 1 if alpha < 1 else 1
+    if alpha < 1:
+        num_taps = int(np.ceil(np.log(1e-12) / np.log(1 - alpha))) + 1
+    else:
+        num_taps = 1
     impulse_response = alpha * (1 - alpha) ** np.arange(num_taps)
 
     # 5. Same recursion as y[k] = y[k-1] + alpha*(x[k] - y[k-1]), as FIR convolution

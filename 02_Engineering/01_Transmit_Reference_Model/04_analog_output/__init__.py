@@ -1,13 +1,4 @@
-"""
-04 Analog output model: from the DAC pins to the load.
-
-    01 reconstruction filter   board LC ladder (5th order, 4 part-value variants) + ideal prototypes; 02 output stage (buffer, gain, clipping, Zout / Zload)
-    03 analog noise (amplifier e_n, i_n, resistor noise; AWGN for theory)
-    04 amplifier limits (bandwidth, slew rate, output current; optional)
-    05 coaxial cable (lossy transmission line between back-termination and load)
-    06 transformer (differential -> single-ended, SWB1010: gain, 5 kHz high-pass, 100 MHz low-pass)
-The blocks are connected in 06_pipeline/04_analog_output_pipeline.py.
-"""
+"""04 Analog output: from the DAC pins to the voltage on the load."""
 
 from importlib import import_module
 

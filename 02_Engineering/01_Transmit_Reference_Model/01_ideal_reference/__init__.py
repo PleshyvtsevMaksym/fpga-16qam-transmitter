@@ -1,14 +1,4 @@
-"""
-01 Ideal reference model: the 16-QAM transmitter in floating point.
-
-Folder and file names start with a digit, so they are loaded with
-importlib.import_module() and re-exported here:
-
-    ideal = import_module("01_ideal_reference")
-    rrc = ideal.design_rrc(0.35, 8, 100)
-
-The stages are connected in pipeline/01_ideal_reference_pipeline.py.
-"""
+"""01 Ideal reference: the 16-QAM transmitter in floating point (files start with a digit, so they are imported here)."""
 
 from importlib import import_module
 

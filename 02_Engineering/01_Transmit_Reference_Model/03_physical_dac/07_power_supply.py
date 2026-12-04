@@ -98,5 +98,7 @@ def apply_supply_ripple(
     amp = psrr_pct_fsr_per_v / 100 * 2 * full_scale * pin
     t = np.arange(samples.size) / sampling_rate
     error = amp * np.sin(2 * np.pi * ripple_hz * t + np.angle(h))
-    return {"signal": samples + error, "avdd_v": avdd, "avdd_ripple_v": pin,
-            "error_dbfs": float(20 * np.log10(amp / full_scale)) if amp > 0 else None}
+    error_dbfs = None
+    if amp > 0:
+        error_dbfs = float(20 * np.log10(amp / full_scale))
+    return {"signal": samples + error, "avdd_v": avdd, "avdd_ripple_v": pin, "error_dbfs": error_dbfs}

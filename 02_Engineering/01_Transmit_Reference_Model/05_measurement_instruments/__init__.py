@@ -1,10 +1,4 @@
-"""
-05 Virtual measurement instruments: they only measure and never change
-the signal, like the instruments in the laboratory.
-
-    01 spectrum analyzer   02 vector signal analyzer (EVM)   03 RF metrics   04 oscilloscope
-The measurements are run in pipeline/05_measurement_pipeline.py.
-"""
+"""05 Virtual measurement instruments: they only measure, never change the signal."""
 
 from importlib import import_module
 

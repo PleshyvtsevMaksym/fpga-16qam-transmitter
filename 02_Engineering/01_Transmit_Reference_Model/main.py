@@ -1,12 +1,4 @@
-"""
-Entry point: run the five model pipelines, print the results, show one figure per step.
-
-    01 ideal reference -> 02 bit-true FPGA -> 03 physical DAC
-    -> 04 analog output -> 05 virtual measurement instruments
-
-From the 01_Transmit_Reference_Model folder:
-    py main.py
-"""
+"""Run the transmit model (py main.py): pipelines 01-05, a short terminal report, one figure per step."""
 
 import numpy as np
 
@@ -27,9 +19,6 @@ step_plots = import_module("06_pipeline.step_plots")
 # False = ideal floating-point reference
 USE_FIXED_POINT_FPGA = True
 
-# DAC noise density sweep (dBFS/Hz) for evm_nsd_sweep
-EVM_NSD_SWEEP = np.arange(-160, -75, 5)
-
 
 def main():
 
@@ -45,15 +34,10 @@ def main():
                           analog["full_scale"])
 
     # Terminal report
-    if USE_FIXED_POINT_FPGA:
-        fpga_snr = 10 * np.log10(np.mean(results["if_samples"] ** 2)
-                                 / np.mean((fpga["if_samples"] - results["if_samples"]) ** 2))
-        print(f"{'Fixed-point vs ideal SNR':<28}: {fpga_snr:.1f} dB")
-    print_electrical_report(dac["electrical"], analog)
-    print(f"{'EVM at the output':<28}: {measurement['evm_percent']:.2f} % "
-          f"(target {params.EVM_TARGET_PCT:.2f} %)")
-    print_rf_report(measurement["rf"])
-    print_scope_report(measurement["scope"])
+    rf = measurement["rf"]
+    print(f"EVM at the output:  {measurement['evm_percent']:.2f} % (target {params.EVM_TARGET_PCT:.2f} %)")
+    print(f"Channel power:      {rf['channel_power_dbfs']:.2f} dBFS")
+    print(f"ACLR lower / upper: {rf['aclr_lower']:.1f} / {rf['aclr_upper']:.1f} dB (target {params.ACLR_TARGET_DB:g} dB)")
 
     # One figure per step
     step_plots.plot_all_steps(results, fpga, dac, analog, measurement, params.SAMPLE_RATE)
@@ -140,104 +124,12 @@ def run_hardware(fpga, **overrides):
         raise KeyError(f"Unknown hardware setting(s): {sorted(unknown)}")
     settings.update(overrides)
 
-    dac_settings = {key: settings.pop(key) for key in DAC_SETTINGS}
+    dac_settings = {}
+    for key in DAC_SETTINGS:
+        dac_settings[key] = settings.pop(key)
     dac = run_physical_dac_pipeline(fpga["if_samples"], params.SAMPLE_RATE, **dac_settings)
     analog = run_analog_output_pipeline(dac["electrical"], dac["analog_sampling_rate"], **settings)
     return dac, analog
-
-
-# Terminal lines for 03-06 and 04: physical levels from the DAC pins to the load
-def print_electrical_report(electrical, analog):
-    unit = electrical["unit"]
-    scale, name = (1e3, "mA") if unit == "A" else (1.0, "V")
-    print(f"{'DAC output (03-06)':<28}: {output_label()}, "
-          f"{electrical['full_scale'] * scale:.4g} {name} peak at FS, DC {electrical['dc_level'] * scale:.4g} {name}")
-    load = analog["load_impedance"]
-    line = (f"{'Load voltage (04-02)':<28}: {analog['full_scale']:.4g} V peak at FS, "
-            f"signal {np.sqrt(np.mean((analog['output'] - np.mean(analog['output'])) ** 2)) * 1e3:.2f} mV RMS")
-    if load is not None:
-        power_w = np.mean((analog["output"] - np.mean(analog["output"])) ** 2) / load
-        line += f", {10 * np.log10(power_w / 1e-3):.2f} dBm into {load:g} ohm"
-    print(line + f", clipped {analog['clipped_samples']}")
-    print(f"{'Amplifier noise (04-03)':<28}: {analog['noise_density'] * 1e9:.2f} nV/sqrt(Hz) on the load, "
-          f"{analog['noise_rms'] * 1e6:.1f} uV RMS over Fs_a/2")
-
-
-# Terminal lines for 05-03: channel power, ACLR, harmonics, worst spur
-def print_rf_report(rf):
-    power = f"{rf['channel_power_dbfs']:.2f} dBFS"
-    if rf["channel_power_dbm"] is not None:
-        power += f" = {rf['channel_power_dbm']:.2f} dBm"
-    print(f"{'Channel power (05-03)':<28}: {power}")
-    print(f"{'ACLR lower / upper':<28}: {rf['aclr_lower']:.1f} / {rf['aclr_upper']:.1f} dB "
-          f"(target {params.ACLR_TARGET_DB:g} dB)")
-    harmonics = ", ".join(f"HD{k} {'-' if v is None else f'{v:.1f}'}" for k, v in rf["harmonics"].items())
-    print(f"{'Harmonics':<28}: {harmonics} dBc")
-    spur = rf["spurious"]
-    print(f"{'Worst spurious / SFDR':<28}: {spur['worst_dbc']:.1f} dBc at "
-          f"{spur['frequency'] / 1e6:.2f} MHz, SFDR {spur['sfdr_db']:.1f} dB")
-
-
-# Terminal line for 05-04: what the oscilloscope shows
-def print_scope_report(scope):
-    if scope is None:
-        return
-    m = scope["metrics"]
-    print(f"{'Oscilloscope (05-04)':<28}: Vpp {m['vpp'] * 1e3:.1f} mV, Vrms {m['vrms'] * 1e3:.2f} mV, "
-          f"crest factor {m['crest_factor_db']:.1f} dB, LSB {scope['lsb'] * 1e3:.2f} mV, "
-          f"overrange {scope['clipped_samples']}")
-
-
-# 03-06 configuration in one line, e.g. "current differential, 20 mA, I/V 25 ohm"
-def output_label():
-    if params.DAC_OUTPUT_TYPE == "voltage":
-        return (f"voltage, {params.DAC_OUTPUT_FULL_SCALE_V:g} V FS, "
-                f"mid-scale {params.DAC_OUTPUT_MIDSCALE_V:g} V")
-    label = (f"current {params.DAC_CURRENT_MODE}, "
-             f"{params.DAC_FULL_SCALE_CURRENT_A * 1e3:g} mA")
-    if params.DAC_IV_TRANSIMPEDANCE_OHM is not None:
-        label += f", I/V {params.DAC_IV_TRANSIMPEDANCE_OHM:g} ohm"
-    return label
-
-
-# 04-02 / 04-03 configuration in one line
-def stage_label():
-    parts = ["buffer" if params.OUTPUT_BUFFER_ENABLED else "no buffer"]
-    if params.OUTPUT_VOLTAGE_GAIN is not None:
-        parts.append(f"gain {params.OUTPUT_VOLTAGE_GAIN:g}")
-    parts.append(f"Zout {params.OUTPUT_IMPEDANCE_OHM:g} ohm")
-    if params.OUTPUT_OPAMP_VOLTAGE_NOISE_V_RTHZ is not None:
-        parts.append(f"e_n {params.OUTPUT_OPAMP_VOLTAGE_NOISE_V_RTHZ * 1e9:g} nV/rtHz")
-    parts.append("high-Z load" if params.LOAD_IMPEDANCE_OHM is None
-                 else f"load {params.LOAD_IMPEDANCE_OHM:g} ohm")
-    return ", ".join(parts)
-
-
-# Short description of the hardware parameters for titles and the report
-def hardware_label():
-    if params.CLOCK_PHASE_NOISE_DBC_HZ is not None:
-        clock = "clock L(f) mask " + "/".join(str(v) for v in params.CLOCK_PHASE_NOISE_DBC_HZ) + " dBc/Hz"
-    elif params.CLOCK_JITTER_RMS is not None:
-        clock = f"clock jitter {params.CLOCK_JITTER_RMS * 1e12} ps"
-    else:
-        clock = "ideal clock"
-    return (f"DAC {params.DAC_BITS} bit, back-off {params.DAC_BACKOFF_DB} dB, "
-            f"HD2/HD3 {params.DAC_HD2_DBC}/{params.DAC_HD3_DBC} dBc, "
-            f"offset/gain {params.DAC_OFFSET_ERROR_PCT_FSR}/{params.DAC_GAIN_ERROR_PCT_FSR} % FSR, "
-            f"NSD {params.DAC_NSD_DBFS_HZ} dBFS/Hz, {clock}, "
-            f"glitch {params.DAC_GLITCH_IMPULSE_VS * 1e12} pV*s, "
-            f"settling {params.DAC_SETTLING_TIME_S * 1e9} ns, "
-            f"filter {filter_label()}, output {output_label()}, {stage_label()}")
-
-
-# Reconstruction filter in one line, e.g. "butter 5th order, 15 MHz"
-def filter_label():
-    if params.RECON_LC_VARIANT is not None:
-        return f"board LC ladder ({params.RECON_LC_VARIANT})"
-    if params.RECON_FILTER_TYPE is None:
-        return "none"
-    return (f"{params.RECON_FILTER_TYPE} {params.RECON_FILTER_ORDER}th order, "
-            f"{params.RECON_FILTER_CUTOFF_HZ / 1e6:g} MHz")
 
 
 # 05 virtual instruments on transmitter output samples (reference from 01)
@@ -265,29 +157,6 @@ def measure(tx_samples, results, sampling_rate, full_scale):
         params.SCOPE_RECORD_LENGTH,
         None if params.NOISE_SEED is None else params.NOISE_SEED + 200,
     )
-
-
-# Measured and theoretical EVM (percent) for every NSD in EVM_NSD_SWEEP
-def evm_nsd_sweep(fpga, results):
-    # 1. EVM floor: all hardware effects except the DAC output noise
-    floor_dac, floor_analog = run_hardware(fpga, dac_nsd_dbfs_hz=None)
-    fs_a, full_scale = floor_dac["analog_sampling_rate"], floor_dac["full_scale"]
-    load_full_scale = floor_analog["full_scale"]
-    evm_0 = measure(floor_analog["output"], results, fs_a, load_full_scale)["evm_percent"] / 100
-
-    # 2. Measured EVM through the full hardware pipeline
-    evm_measured = []
-    for nsd in EVM_NSD_SWEEP:
-        _, analog = run_hardware(fpga, dac_nsd_dbfs_hz=nsd)
-        evm_measured.append(measure(analog["output"], results, fs_a, load_full_scale)["evm_percent"])
-
-    # 3. Theory: N0 = P_FS * 10^(NSD/10), Es/N0 = P_signal / (N0 * Rs)
-    p_signal = np.mean(fpga["if_samples"] ** 2)
-    n0 = full_scale ** 2 / 2 * 10 ** (EVM_NSD_SWEEP / 10)
-    es_n0 = p_signal / (n0 * params.SYMBOL_RATE)
-    evm_theory = 100 * np.sqrt(evm_0 ** 2 + 1 / es_n0)
-
-    return np.array(evm_measured), evm_theory
 
 
 if __name__ == "__main__":

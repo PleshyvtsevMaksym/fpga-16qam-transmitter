@@ -16,10 +16,10 @@ def generate_nco(
     amplitude_bits: int
 ) -> tuple[np.ndarray, np.ndarray, float]:
     # 1. Input validation
-    for name, value in (("num_samples", num_samples), ("phase_bits", phase_bits),
-                        ("lut_address_bits", lut_address_bits),
-                        ("amplitude_bits", amplitude_bits)):
-        check_integer(name, value, 1)
+    check_integer("Number of samples", num_samples, 1)
+    check_integer("Phase bits", phase_bits, 1)
+    check_integer("LUT address bits", lut_address_bits, 1)
+    check_integer("Amplitude bits", amplitude_bits, 1)
 
     if lut_address_bits > phase_bits:
         raise ValueError("LUT address width cannot exceed the phase accumulator width.")

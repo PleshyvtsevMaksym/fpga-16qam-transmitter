@@ -1,13 +1,4 @@
-"""
-03 Physical DAC model: from FPGA codes to the analog DAC output.
-
-Files in physical order, every function takes datasheet parameters:
-    01 quantization   02 static errors (HD2/HD3, offset, gain)   03 clock (jitter, phase noise)
-    04 output dynamics (ZOH, glitches, settling)   05 DAC noise   06 analog output (A / V at the pins)
-    07 power supply (AVDD DC check, ripple via PSRR)
-
-The blocks are connected in 06_pipeline/03_physical_dac_pipeline.py.
-"""
+"""03 Physical DAC: from FPGA codes to the analog DAC output, with datasheet values."""
 
 from importlib import import_module
 

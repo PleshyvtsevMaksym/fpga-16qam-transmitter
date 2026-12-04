@@ -1,10 +1,4 @@
-"""
-Shared input checks used by the model functions.
-
-Only generic, repeated checks live here (is it an array, a finite number, a
-positive integer). Checks that belong to the logic of one function (units,
-parameter combinations, filter types) stay in that function.
-"""
+"""Shared input checks used by the model functions."""
 
 import numbers
 

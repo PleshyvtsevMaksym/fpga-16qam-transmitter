@@ -1,20 +1,4 @@
-"""
-04 Analog output pipeline: DAC electrical output -> voltage on the load.
-
-    DAC electrical output (03-06, V, differential across R4 / R5)
-      -> 06 transformer            SWB1010 1:1: gain, magnetising high-pass, leakage low-pass
-      -> 01 reconstruction filter   type, order, cutoff, ripple, stopband (ideal prototype)
-         or 07 LC ladder            the real board filter from its C / L values (filter_lc)
-      -> 02 output stage            buffer, gain, rail clipping
-      -> 04 amplifier limits        bandwidth, slew rate, output current (optional)
-      -> 03 analog noise            op-amp e_n, i_n, resistor thermal noise (at the amplifier output)
-      -> Zout + 05 coaxial cable    back-termination, lossy line, load (None length = divider only)
-      = transmitter output: voltage on the load at the cable end (what the instruments see)
-
-Reference planes: DAC_PINS (03-06 electrical), FILTER_OUTPUT ("filtered"),
-AMPLIFIER_OUTPUT ("amplifier", source before Zout), CABLE_INPUT ("cable_input"),
-CABLE_OUTPUT ("output" / "load_clean", the load).
-"""
+"""04 Analog output pipeline: transformer -> reconstruction filter -> output stage -> cable -> load."""
 
 from importlib import import_module
 

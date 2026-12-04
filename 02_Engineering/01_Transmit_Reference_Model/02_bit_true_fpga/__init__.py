@@ -1,10 +1,4 @@
-"""
-02 Bit-true FPGA model: integer arithmetic with the FPGA word widths.
-
-    fpga = import_module("02_bit_true_fpga")
-
-The blocks are connected in pipeline/02_bit_true_fpga_pipeline.py.
-"""
+"""02 Bit-true FPGA: integer arithmetic with the FPGA word widths."""
 
 from importlib import import_module
 
