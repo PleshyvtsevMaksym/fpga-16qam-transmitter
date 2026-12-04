@@ -30,7 +30,7 @@ except ImportError:
 _instruments = import_module("05_measurement_instruments")
 compute_spectrum = _instruments.compute_spectrum
 compute_psd = _instruments.compute_psd
-qam16_en300429_demapping = import_module("01_ideal_reference").qam16_en300429_demapping
+BIT_LABELS = {point: label for label, point in import_module("01_ideal_reference").EN300429_TABLE.items()}
 add_awgn = import_module("04_analog_output").add_awgn
 
 # Okabe-Ito colour-blind safe palette, one colour per chain step
@@ -116,7 +116,7 @@ def plot_constellation(normalized_symbols: np.ndarray):
     ax.scatter(points.real, points.imag, s=40, color=FPGA_COLOR, zorder=3)
     for point in points:
         integer = np.rint(point * np.sqrt(10))
-        bits = qam16_en300429_demapping([int(integer.real)], [int(integer.imag)])
+        bits = BIT_LABELS[(int(integer.real), int(integer.imag))]
         ax.annotate("".join(str(b) for b in bits), (point.real, point.imag),
                     textcoords="offset points", xytext=(0, 7), ha="center", fontsize=7)
 
