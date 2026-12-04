@@ -1,4 +1,4 @@
-"""06-01 Decoder (receiver side, built at the end): EN 300 429 demapping and differential decoding."""
+"""05-01 Decoder (receiver side, built at the end): EN 300 429 demapping and differential decoding."""
 
 import sys
 from importlib import import_module
