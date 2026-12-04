@@ -3,30 +3,8 @@
 import numpy as np
 
 
+# Design the Root Raised Cosine pulse-shaping filter
 def design_rrc(rolloff: float, span: int, sps: int) -> np.ndarray:
-    """
-    Design the Root Raised Cosine pulse-shaping filter.
-
-    The impulse response is evaluated in symbol periods around the centre tap:
-        t = (n - center) / sps
-    At t = 0 and t = +-1/(4 * rolloff) the formula gives 0/0, so its
-    analytical limits are used there.
-
-    Parameters
-    ----------
-    rolloff : float
-        RRC roll-off factor (0 < rolloff <= 1).
-    span : int
-        Filter duration in symbols.
-    sps : int
-        Samples per symbol.
-
-    Returns
-    -------
-    np.ndarray
-        Unit-energy RRC FIR coefficients, length span * sps + 1.
-    """
-
     # 1. Input validation
     if not np.isfinite(rolloff) or not (0 < rolloff <= 1):
         raise ValueError("Rolloff must be in the range (0, 1].")

@@ -5,13 +5,14 @@ import numpy as np
 from validation import check_below_nyquist, check_number
 
 
+# Full linear convolution of x and h via FFT (same result as np.convolve)
 def _fft_convolve(x: np.ndarray, h: np.ndarray) -> np.ndarray:
-    """Full linear convolution of x and h via FFT (same result as np.convolve)."""
     n_out = len(x) + len(h) - 1
     n_fft = 1 << int(np.ceil(np.log2(n_out)))
     return np.fft.ifft(np.fft.fft(x, n_fft) * np.fft.fft(h, n_fft))[:n_out]
 
 
+# Recover symbols from a real IF signal like a VSA in "known data" mode
 def demodulate_if(
     samples: np.ndarray,
     rrc_coefficients: np.ndarray,
@@ -20,44 +21,6 @@ def demodulate_if(
     samples_per_symbol: int,
     reference_symbols: np.ndarray
 ) -> tuple[np.ndarray, dict]:
-    """
-    Recover symbols from a real IF signal like a VSA in "known data" mode.
-
-    Downconvert to baseband (factor 2 restores the amplitude):
-        baseband[n] = 2 * x[n] * exp(-j 2 pi fc n / Fs)
-    Matched-filter with the time-reversed RRC, then find the delay d that best
-    matches the known symbols (coarse FFT search, then exact):
-        |c[d]| = | sum_k matched[d + sps*k] * conj(ref[k]) |
-    Correct gain and phase with one least-squares complex factor:
-        g = sum(conj(rx) * ref) / sum(|rx|^2),   rx_corrected = g * rx
-    Device gain = 1/|g|, phase = -angle(g). Timing to the nearest sample
-    (1 % of a symbol); fractional delay and frequency offset are not corrected.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real IF samples (FPGA output or transmitter output).
-    rrc_coefficients : np.ndarray
-        Transmit RRC coefficients, length L.
-    sampling_rate : float
-        Sampling frequency Fs in Hz.
-    intermediate_frequency : float
-        Carrier frequency fc in Hz, 0 < fc < Fs / 2.
-    samples_per_symbol : int
-        Samples per symbol (Fs / Rs).
-    reference_symbols : np.ndarray
-        Known transmitted symbols (Es = 1), one per symbol to recover.
-
-    Returns
-    -------
-    symbols : np.ndarray
-        Recovered complex symbols after delay, gain and phase correction,
-        same length as reference_symbols.
-    sync : dict
-        Measured "delay_samples" (int), "gain" (linear) and
-        "phase_deg" (degrees) of the device under test.
-    """
-
     # 1. Input validation
     samples = np.asarray(samples)
     rrc_coefficients = np.asarray(rrc_coefficients)
@@ -136,26 +99,8 @@ def demodulate_if(
     return g * received, sync
 
 
+# Compute the RMS error vector magnitude in percent
 def compute_evm(received: np.ndarray, reference: np.ndarray) -> float:
-    """
-    Compute the RMS error vector magnitude in percent.
-
-    Error power compared with reference power:
-        EVM = sqrt( mean(|rx - ref|^2) / mean(|ref|^2) ) * 100 %
-
-    Parameters
-    ----------
-    received : np.ndarray
-        Received complex symbols (for example from demodulate_if).
-    reference : np.ndarray
-        Ideal transmitted symbols at the same scale, same length.
-
-    Returns
-    -------
-    float
-        RMS EVM in percent.
-    """
-
     # 1. Input validation
     received = np.asarray(received)
     reference = np.asarray(reference)

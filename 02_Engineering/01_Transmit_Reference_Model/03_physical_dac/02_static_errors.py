@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Apply the static DAC nonlinearity from datasheet HD2 / HD3
 def apply_dac_nonlinearity(
     samples: np.ndarray,
     full_scale: float,
@@ -12,30 +13,6 @@ def apply_dac_nonlinearity(
     hd3_dbc: float | None,
     test_level_dbfs: float
 ) -> np.ndarray:
-    """
-    Apply the static DAC nonlinearity from datasheet HD2 / HD3.
-
-    The transfer curve is bent by a small square and cube term:
-        y = FS * (u + a2 u^2 + a3 u^3),   u = x / FS
-    a2 and a3 are chosen so a sine at the test level gives exactly HD2 and HD3.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real DAC samples.
-    full_scale : float
-        Signal value at DAC full scale.
-    hd2_dbc, hd3_dbc : float or None
-        2nd / 3rd harmonic distortion in dBc (negative). None = term off.
-    test_level_dbfs : float
-        Sine level of the datasheet HD spec in dBFS (<= 0).
-
-    Returns
-    -------
-    np.ndarray
-        Distorted samples, same length and units.
-    """
-
     # 1. Input validation
     check_signal(samples, "Samples", "real", require_finite=False)
 
@@ -72,35 +49,13 @@ def apply_dac_nonlinearity(
     return distorted_samples
 
 
+# Apply the static offset and gain error of the DAC (datasheet, % FSR)
 def apply_offset_gain_error(
     samples: np.ndarray,
     full_scale: float,
     offset_error_pct_fsr: float | None,
     gain_error_pct_fsr: float | None
 ) -> np.ndarray:
-    """
-    Apply the static offset and gain error of the DAC (datasheet, % FSR).
-
-    The gain error scales the signal, the offset shifts it:
-        y = (1 + gain / 100) * x + offset / 100 * FSR,   FSR = 2 * full_scale
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real DAC samples.
-    full_scale : float
-        Signal value at DAC full scale.
-    offset_error_pct_fsr : float or None
-        Offset error in % FSR. None = no offset.
-    gain_error_pct_fsr : float or None
-        Gain error in % FSR. None = nominal gain.
-
-    Returns
-    -------
-    np.ndarray
-        Samples with offset and gain error, same length and units.
-    """
-
     # 1. Input validation
     check_signal(samples, "Samples", "real", require_finite=False)
 

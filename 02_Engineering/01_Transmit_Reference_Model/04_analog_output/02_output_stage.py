@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_optional_number, check_signal
 
 
+# Drive the load: optional buffer or amplifier, rail clipping, output divider
 def apply_output_stage(
     samples: np.ndarray,
     unit: str,
@@ -15,42 +16,6 @@ def apply_output_stage(
     output_impedance: float,
     load_impedance: float | None
 ) -> dict:
-    """
-    Drive the load: optional buffer or amplifier, rail clipping, output divider.
-
-    The amplifier multiplies by G but cannot pass its rails:
-        v_src = clip(G * v_in, V_min, V_max)
-    Output and load resistance form a divider (50 into 50 ohm = half, -6 dB):
-        v_load = v_src * R_L / (R_L + R_out)
-    Bandwidth is in 04-01 and noise in 04-03, so nothing is counted twice.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Filter output voltage (04-01), V.
-    unit : str
-        Unit of samples; must be "V".
-    buffer_enabled : bool
-        True: unity-gain buffer between filter and load (isolates the filter).
-    voltage_gain : float or None
-        Op-amp voltage gain G (V/V, negative = inverting); None = no amplifier.
-    voltage_min : float or None
-        Lower output swing of the active stage, V; None = no clipping.
-    voltage_max : float or None
-        Upper output swing of the active stage, V; None = no clipping.
-    output_impedance : float
-        Source resistance seen by the load, ohm (e.g. 50 back-termination; 0 = ideal).
-    load_impedance : float or None
-        Load resistance, ohm (50 = spectrum analyzer / VSA input); None = open (high-Z).
-
-    Returns
-    -------
-    dict
-        "source" (v_src, V), "output" (v_load, V), "gain" (G * divider, V/V),
-        "divider" (R_L / (R_L + R_out)), "clipped_samples" (int), "load_current"
-        (A, None for an open load).
-    """
-
     # 1. Input validation
 
     # 1.1 Samples and unit

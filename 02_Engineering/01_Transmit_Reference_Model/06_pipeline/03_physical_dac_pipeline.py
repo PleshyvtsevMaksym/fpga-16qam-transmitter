@@ -33,6 +33,7 @@ add_dac_noise = _dac.add_dac_noise
 convert_dac_output = _dac.convert_dac_output
 
 
+# Turn FPGA output samples into the output of a real DAC
 def run_physical_dac_pipeline(
     if_samples: np.ndarray,
     sampling_rate: float,
@@ -65,63 +66,6 @@ def run_physical_dac_pipeline(
     seed: int | None,
     dac_supply: dict | None
 ) -> dict:
-    """
-    Turn FPGA output samples into the output of a real DAC.
-
-    Adds the DAC errors in hardware order (quantization, HD2/HD3, offset/gain,
-    jitter, phase noise, ZOH/glitches/settling at Fs_a = M * Fs, noise), then
-    converts to volts or amps at the pins (03-06). None switches an error off.
-
-    Parameters
-    ----------
-    if_samples : np.ndarray
-        IF samples from the FPGA (01 or 02), at Fs.
-    sampling_rate : float
-        DAC clock Fs in Hz.
-    full_scale : float or None
-        DAC full scale in signal units; None = from signal peak and back-off.
-    dac_bits, dac_backoff_db : int or None, float
-        DAC resolution (None = ideal) and back-off in dB.
-    dac_hd2_dbc, dac_hd3_dbc, dac_hd_test_level_dbfs : float
-        Harmonic distortion in dBc and its test level in dBFS.
-    dac_offset_error_pct_fsr, dac_gain_error_pct_fsr : float or None
-        Offset and gain error in % FSR.
-    clock_jitter_rms, dac_jitter_rms : float or None
-        Oscillator and DAC RMS jitter in s.
-    clock_phase_noise_offsets_hz, clock_phase_noise_dbc_hz : list or None
-        Oscillator L(f) mask.
-    analog_oversampling : int
-        Analog grid factor M.
-    dac_full_scale_voltage : float
-        Output peak voltage at full scale in V.
-    dac_glitch_impulse_vs, dac_glitch_duration_s : float
-        Glitch impulse in V*s (None = off) and duration in s.
-    dac_settling_time_s, dac_settling_accuracy : float
-        Settling time in s (None = off) and its accuracy fraction.
-    dac_nsd_dbfs_hz : float or None
-        DAC noise spectral density in dBFS/Hz.
-    dac_output_type, dac_output_full_scale_v, dac_output_midscale_v : str, float or None
-        03-06 output type ("voltage"/"current"); voltage DAC full scale and mid-scale, V.
-    dac_current_mode, dac_full_scale_current_a : str or None, float or None
-        03-06 current DAC mode and full-scale current, A.
-    dac_iv_transimpedance_ohm, dac_iv_bias_v : float or None
-        03-06 I/V conversion gain (ohm) and DC bias (V); None = output stays a current.
-    seed : int or None
-        Base random seed (each random effect gets seed + k).
-    dac_supply : dict or None
-        03-07 apply_supply_ripple keyword arguments (supply_v, load_a, ripple_v, ripple_hz,
-        psrr_pct_fsr_per_v, ferrite_*, capacitors); None = ideal supply.
-
-    Returns
-    -------
-    dict
-        Signal after every step ("quantized", "static", "clocked" at Fs;
-        "held", "glitched", "output" at Fs_a, in model units),
-        "electrical" (03-06 dict: "signal" in V or A, "unit", "full_scale",
-        "dc_level", pin currents), "analog_sampling_rate", "full_scale",
-        "supply" (03-07: "avdd_v", "avdd_ripple_v", "error_dbfs"; None = ideal supply).
-    """
-
     # 0. Separate random streams for the random effects
     def effect_seed(index):
         return None if seed is None else seed + index

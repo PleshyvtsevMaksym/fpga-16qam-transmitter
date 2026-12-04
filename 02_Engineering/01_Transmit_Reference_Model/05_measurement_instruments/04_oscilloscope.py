@@ -6,6 +6,7 @@ from scipy import signal
 from validation import check_integer, check_number, check_signal
 
 
+# Capture the load voltage like a digital oscilloscope
 def capture_oscilloscope(
     samples: np.ndarray,
     sampling_rate: float,
@@ -17,45 +18,6 @@ def capture_oscilloscope(
     record_length: int | None,
     seed: int | None
 ) -> dict:
-    """
-    Capture the load voltage like a digital oscilloscope.
-
-    The front end limits the bandwidth with a near-Gaussian response
-    (4th-order Bessel, -3 dB at the scope bandwidth), then adds its own noise:
-        v_fe = Bessel_BW(v) + n,   n ~ N(0, noise_rms)
-    The ADC takes every k-th sample and quantizes the screen range:
-        k = Fs_a / Fs_scope,   LSB = vertical_range / 2^N
-    Values beyond the screen (+- vertical_range / 2) are clipped, as on a
-    real scope ("overrange"). Only the first record_length points are kept.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Voltage on the load (04 output), V, on the analog grid.
-    sampling_rate : float
-        Analog grid rate Fs_a, Hz.
-    bandwidth : float
-        Scope -3 dB bandwidth, Hz (below Fs_a / 2).
-    scope_sampling_rate : float
-        Scope sample rate, Hz; Fs_a must be an integer multiple of it.
-    vertical_range : float
-        Full screen height, V (8 divisions * V/div), centred on 0 V.
-    adc_bits : int
-        Vertical resolution of the scope ADC, bits (typically 8).
-    noise_rms : float
-        Front-end noise of the scope at this V/div, V RMS (0 = none).
-    record_length : int or None
-        Points kept; None = whole signal.
-    seed : int or None
-        Random seed of the scope noise.
-
-    Returns
-    -------
-    dict
-        "time" (s), "voltage" (captured samples, V), "sampling_rate" (Hz),
-        "lsb" (V), "clipped_samples" (int).
-    """
-
     # 1. Input validation
 
     # 1.1 Samples
@@ -108,25 +70,8 @@ def capture_oscilloscope(
     }
 
 
+# Measure the waveform like the automatic measurements of a scope
 def compute_waveform_metrics(voltage: np.ndarray) -> dict:
-    """
-    Measure the waveform like the automatic measurements of a scope.
-
-    Mean, peak-to-peak and AC RMS of the record, and the crest factor:
-        Vrms = sqrt(mean((v - mean(v))^2))
-        crest factor = 20 log10(max|v - mean| / Vrms)        (= PAPR in dB)
-
-    Parameters
-    ----------
-    voltage : np.ndarray
-        Captured scope record, V.
-
-    Returns
-    -------
-    dict
-        "mean", "vpp", "vrms" (V), "crest_factor_db" (dB).
-    """
-
     # 1. Input validation
     if not isinstance(voltage, np.ndarray) or voltage.ndim != 1 or voltage.size < 2:
         raise ValueError("Voltage must be a 1D NumPy array with at least two points.")

@@ -5,28 +5,8 @@ import numpy as np
 from validation import check_signal
 
 
+# Filter samples with an FIR by full linear convolution
 def apply_fir(samples: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
-    """
-    Filter samples with an FIR by full linear convolution.
-
-    Every output is a weighted sum of the last input samples:
-        y[n] = sum_k h[k] * x[n - k]
-    "full" keeps the start-up and ending transients:
-        len(y) = len(x) + len(h) - 1
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Input real or complex signal samples.
-    coefficients : np.ndarray
-        FIR filter coefficients.
-
-    Returns
-    -------
-    np.ndarray
-        Validated filtered signal samples.
-    """
-
     # 1. Input validation
     if samples is None or coefficients is None:
         raise ValueError("Samples and coefficients cannot be None.")

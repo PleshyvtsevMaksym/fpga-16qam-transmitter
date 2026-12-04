@@ -69,9 +69,8 @@ DAC_SETTINGS = ("full_scale", "dac_bits", "dac_backoff_db", "dac_hd2_dbc", "dac_
                 "dac_full_scale_current_a", "dac_iv_transimpedance_ohm", "dac_iv_bias_v", "seed", "dac_supply")
 
 
+# All 03 and 04 pipeline arguments from params
 def hardware_settings(fpga):
-    """All 03 and 04 pipeline arguments from params."""
-
     return dict(
         full_scale=fpga.get("full_scale"),
         dac_bits=params.DAC_BITS,
@@ -133,14 +132,8 @@ def hardware_settings(fpga):
     )
 
 
+# 03 physical DAC + 04 analog output with params values; overrides change single values
 def run_hardware(fpga, **overrides):
-    """
-    03 physical DAC + 04 analog output with params values; overrides change single values.
-
-    Returns (dac dict, analog dict): analog["output"] is the load voltage at Fs_a and
-    analog["full_scale"] its peak at digital full scale (reference for dBFS).
-    """
-
     settings = hardware_settings(fpga)
     unknown = set(overrides) - set(settings)
     if unknown:
@@ -153,9 +146,8 @@ def run_hardware(fpga, **overrides):
     return dac, analog
 
 
+# Terminal lines for 03-06 and 04: physical levels from the DAC pins to the load
 def print_electrical_report(electrical, analog):
-    """Terminal lines for 03-06 and 04: physical levels from the DAC pins to the load."""
-
     unit = electrical["unit"]
     scale, name = (1e3, "mA") if unit == "A" else (1.0, "V")
     print(f"{'DAC output (03-06)':<28}: {output_label()}, "
@@ -171,9 +163,8 @@ def print_electrical_report(electrical, analog):
           f"{analog['noise_rms'] * 1e6:.1f} uV RMS over Fs_a/2")
 
 
+# Terminal lines for 05-03: channel power, ACLR, harmonics, worst spur
 def print_rf_report(rf):
-    """Terminal lines for 05-03: channel power, ACLR, harmonics, worst spur."""
-
     power = f"{rf['channel_power_dbfs']:.2f} dBFS"
     if rf["channel_power_dbm"] is not None:
         power += f" = {rf['channel_power_dbm']:.2f} dBm"
@@ -187,9 +178,8 @@ def print_rf_report(rf):
           f"{spur['frequency'] / 1e6:.2f} MHz, SFDR {spur['sfdr_db']:.1f} dB")
 
 
+# Terminal line for 05-04: what the oscilloscope shows
 def print_scope_report(scope):
-    """Terminal line for 05-04: what the oscilloscope shows."""
-
     if scope is None:
         return
     m = scope["metrics"]
@@ -198,9 +188,8 @@ def print_scope_report(scope):
           f"overrange {scope['clipped_samples']}")
 
 
+# 03-06 configuration in one line, e.g. "current differential, 20 mA, I/V 25 ohm"
 def output_label():
-    """03-06 configuration in one line, e.g. "current differential, 20 mA, I/V 25 ohm"."""
-
     if params.DAC_OUTPUT_TYPE == "voltage":
         return (f"voltage, {params.DAC_OUTPUT_FULL_SCALE_V:g} V FS, "
                 f"mid-scale {params.DAC_OUTPUT_MIDSCALE_V:g} V")
@@ -211,9 +200,8 @@ def output_label():
     return label
 
 
+# 04-02 / 04-03 configuration in one line
 def stage_label():
-    """04-02 / 04-03 configuration in one line."""
-
     parts = ["buffer" if params.OUTPUT_BUFFER_ENABLED else "no buffer"]
     if params.OUTPUT_VOLTAGE_GAIN is not None:
         parts.append(f"gain {params.OUTPUT_VOLTAGE_GAIN:g}")
@@ -225,9 +213,8 @@ def stage_label():
     return ", ".join(parts)
 
 
+# Short description of the hardware parameters for titles and the report
 def hardware_label():
-    """Short description of the hardware parameters for titles and the report."""
-
     if params.CLOCK_PHASE_NOISE_DBC_HZ is not None:
         clock = "clock L(f) mask " + "/".join(str(v) for v in params.CLOCK_PHASE_NOISE_DBC_HZ) + " dBc/Hz"
     elif params.CLOCK_JITTER_RMS is not None:
@@ -243,9 +230,8 @@ def hardware_label():
             f"filter {filter_label()}, output {output_label()}, {stage_label()}")
 
 
+# Reconstruction filter in one line, e.g. "butter 5th order, 15 MHz"
 def filter_label():
-    """Reconstruction filter in one line, e.g. "butter 5th order, 15 MHz"."""
-
     if params.RECON_LC_VARIANT is not None:
         return f"board LC ladder ({params.RECON_LC_VARIANT})"
     if params.RECON_FILTER_TYPE is None:
@@ -254,9 +240,8 @@ def filter_label():
             f"{params.RECON_FILTER_CUTOFF_HZ / 1e6:g} MHz")
 
 
+# 05 virtual instruments on transmitter output samples (reference from 01)
 def measure(tx_samples, results, sampling_rate, full_scale):
-    """05 virtual instruments on transmitter output samples (reference from 01)."""
-
     return run_measurement_pipeline(
         tx_samples,
         results["normalized_symbols"],
@@ -282,9 +267,8 @@ def measure(tx_samples, results, sampling_rate, full_scale):
     )
 
 
+# Measured and theoretical EVM (percent) for every NSD in EVM_NSD_SWEEP
 def evm_nsd_sweep(fpga, results):
-    """Measured and theoretical EVM (percent) for every NSD in EVM_NSD_SWEEP."""
-
     # 1. EVM floor: all hardware effects except the DAC output noise
     floor_dac, floor_analog = run_hardware(fpga, dac_nsd_dbfs_hz=None)
     fs_a, full_scale = floor_dac["analog_sampling_rate"], floor_dac["full_scale"]

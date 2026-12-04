@@ -7,6 +7,7 @@ from validation import check_number, check_optional_number, check_signal
 BOLTZMANN = 1.380649e-23           # J/K
 
 
+# Add the white noise of the output amplifier to the voltage on the load
 def add_analog_noise(
     samples: np.ndarray,
     unit: str,
@@ -18,45 +19,6 @@ def add_analog_noise(
     temperature: float,
     seed: int | None
 ) -> dict:
-    """
-    Add the white noise of the output amplifier to the voltage on the load.
-
-    Op-amp voltage noise, its current noise through the source resistance and
-    the thermal noise of that resistance add as RMS at the amplifier input:
-        e_in = sqrt(e_n^2 + (i_n * R_s)^2 + 4 k T R_s)
-    The noise reaches the load with the gain from amplifier input to load:
-        e_out = noise_gain * e_in                       (V/sqrt(Hz))
-    On the simulation grid white noise fills 0 ... Fs_a / 2, so:
-        sigma = e_out * sqrt(Fs_a / 2)
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Voltage on the load (04-02 output), V.
-    unit : str
-        Unit of samples; must be "V".
-    sampling_rate : float
-        Analog grid rate Fs_a, Hz.
-    voltage_noise_density : float or None
-        Op-amp e_n, V/sqrt(Hz); None = no amplifier noise (output = input).
-    current_noise_density : float or None
-        Op-amp i_n, A/sqrt(Hz); None = ignored.
-    source_resistance : float
-        Resistance seen by the op-amp input, ohm.
-    noise_gain : float
-        Gain from amplifier input to the load, V/V (stage noise gain * output divider).
-    temperature : float
-        Resistor temperature, K (290 = standard).
-    seed : int or None
-        Random seed; None = new noise every run.
-
-    Returns
-    -------
-    dict
-        "output" (load voltage with noise, V), "noise_density" (e_out, V/sqrt(Hz)),
-        "noise_rms" (sigma, V).
-    """
-
     # 1. Input validation
 
     # 1.1 Samples and unit
@@ -98,35 +60,12 @@ def add_analog_noise(
     return {"output": output, "noise_density": float(e_out), "noise_rms": float(sigma)}
 
 
+# Add white Gaussian noise at a given signal-to-noise ratio
 def add_awgn(
     samples: np.ndarray,
     snr_db: float | None,
     seed: int | None
 ) -> np.ndarray:
-    """
-    Add white Gaussian noise at a given signal-to-noise ratio.
-
-    The noise power follows from the measured signal power:
-        P_signal = mean(|x|^2)
-        P_noise  = P_signal / 10^(SNR_dB / 10)
-    Complex samples split it equally between I and Q:
-        sigma = sqrt(P_noise / 2) (complex),   sqrt(P_noise) (real)
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real or complex 1D samples taken from any DSP stage.
-    snr_db : float or None
-        Signal-to-noise ratio per sample in dB. None returns a clean copy.
-    seed : int or None
-        Seed for the random number generator, makes results repeatable.
-
-    Returns
-    -------
-    np.ndarray
-        Samples with added noise, same length and type as the input.
-    """
-
     # 1. Input validation
     samples = np.asarray(samples)
 

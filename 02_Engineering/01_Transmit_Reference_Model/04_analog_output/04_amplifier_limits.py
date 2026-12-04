@@ -6,6 +6,7 @@ from scipy import signal
 from validation import check_number, check_optional_number, check_signal
 
 
+# Apply the dynamic limits of a real op-amp to its output voltage
 def apply_amplifier_limits(
     samples: np.ndarray,
     unit: str,
@@ -15,45 +16,6 @@ def apply_amplifier_limits(
     current_limit_a: float | None,
     load_resistance: float | None
 ) -> dict:
-    """
-    Apply the dynamic limits of a real op-amp to its output voltage.
-
-    A real amplifier is not infinitely fast. Its closed-loop bandwidth acts as
-    one pole after the gain stage:
-        H(f) = 1 / (1 + j f / f_BW)
-    Its output cannot change faster than the slew rate, so every step between
-    two samples is limited:
-        |v[n] - v[n-1]| <= SR / Fs_a
-    It can only drive a limited current into the resistance it sees, so the
-    voltage is clipped where the current would be too large:
-        |v| <= I_max * R_load
-    Each limit is optional (None = off); with all three off the signal passes
-    unchanged, so the baseline of 04-02 is not changed.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Amplifier output voltage before the limits (04-02 source), V.
-    unit : str
-        Must be "V".
-    sampling_rate : float
-        Analog grid rate Fs_a, Hz.
-    bandwidth_hz : float or None
-        Closed-loop -3 dB bandwidth, Hz, below Fs_a / 2 (None = unlimited).
-    slew_rate_v_per_s : float or None
-        Slew rate, V/s (None = unlimited).
-    current_limit_a : float or None
-        Maximum output current, A (None = unlimited).
-    load_resistance : float or None
-        Resistance the amplifier drives, ohm (R_out + R_L); None = open, no current.
-
-    Returns
-    -------
-    dict
-        "output" (limited voltage, V), "slew_limited_samples" (int),
-        "current_limited_samples" (int).
-    """
-
     # 1. Input validation
 
     # 1.1 Samples and unit

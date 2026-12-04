@@ -191,8 +191,8 @@ RECON_LC_CAPACITOR_ESL_H = 0.5e-9       # [ASSUMPTION] 0603 C0G ESL (no Murata G
 RECON_LC_TOLERANCE = 0.05               # [DS Coilcraft 1008CS "J", Murata GRM...J] +-5 % on every C and L (Monte Carlo)
 
 
+# 04-01 apply_lc_ladder_filter keywords for one variant: part values + datasheet parasitics by nominal L
 def recon_lc_settings(values):
-    """04-01 apply_lc_ladder_filter keywords for one variant: part values + datasheet parasitics by nominal L."""
     data = {k: RECON_LC_INDUCTOR_DATA[round(values[k] * 1e9)] for k in ("L2", "L4")}
     return dict(values=values, source_ohm=RECON_LC_SOURCE_OHM, load_ohm=RECON_LC_LOAD_OHM,
                 inductor_dcr_ohm={k: v[0] for k, v in data.items()},

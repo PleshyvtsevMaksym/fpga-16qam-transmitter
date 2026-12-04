@@ -8,6 +8,7 @@ OUTPUT_TYPES = ("voltage", "current")
 CURRENT_MODES = ("bipolar", "unipolar", "differential")
 
 
+# Convert the DAC output from model units to the real signal at the DAC pins
 def convert_dac_output(
     samples: np.ndarray,
     full_scale: float,
@@ -19,50 +20,6 @@ def convert_dac_output(
     transimpedance: float | None,
     iv_bias_voltage: float | None
 ) -> dict:
-    """
-    Convert the DAC output from model units to the real signal at the DAC pins.
-
-    Scale so that digital full scale is +-1:
-        x = samples / full_scale
-    A voltage DAC outputs a voltage around its mid-scale level:
-        v = V_mid + x * V_FS
-    A current DAC steers I_FS between two pins; the board uses them as:
-        bipolar       i = x * I_FS / 2
-        unipolar      i = I_FS * (1 + x) / 2     one pin, DC = I_FS / 2
-        differential  i = IOUTA - IOUTB = x * I_FS   DC cancels
-    The filter needs a voltage, so a resistor or TIA converts the current
-    (R_T < 0 = inverting TIA, V_bias = added DC):
-        v = R_T * i + V_bias
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        DAC output in model units on the analog grid (03-01 ... 03-05).
-    full_scale : float
-        Model value of digital full scale (peak), same units as samples.
-    output_type : str
-        "voltage" or "current".
-    full_scale_voltage : float or None
-        Voltage DAC: output peak at digital full scale, V. Else None.
-    voltage_midscale : float or None
-        Voltage DAC: output at mid-scale code (DC bias), V; 0 = bipolar. Else None.
-    current_mode : str or None
-        Current DAC: "bipolar", "unipolar" or "differential". Else None.
-    full_scale_current : float or None
-        Current DAC: full-scale current I_FS of one output, A. Else None.
-    transimpedance : float or None
-        Current DAC: I/V gain in V/A (ohm); None = output stays a current.
-    iv_bias_voltage : float or None
-        DC voltage added by the I/V stage (reference / common mode), V; None with no I/V.
-
-    Returns
-    -------
-    dict
-        "signal" (V or A), "unit" ("V" or "A"), "full_scale" (peak of the AC part at
-        digital full scale, in unit), "dc_level" (in unit); current DACs also
-        "current_a", "current_b" (pin currents, A; current_b is None unless differential).
-    """
-
     # 1. Input validation
 
     # 1.1 Samples and model full scale

@@ -16,6 +16,7 @@ from validation import check_integer, check_number, check_optional_number, check
 FILTER_TYPES = ("butter", "bessel", "cheby1", "ellip")
 
 
+# Low-pass the DAC output like the reconstruction filter on the board
 def apply_reconstruction_filter(
     samples: np.ndarray,
     unit: str,
@@ -26,39 +27,6 @@ def apply_reconstruction_filter(
     passband_ripple_db: float | None,
     stopband_attenuation_db: float | None
 ) -> np.ndarray:
-    """
-    Low-pass the DAC output like the reconstruction filter on the board.
-
-    Keeps the signal and suppresses the DAC images at k * Fs +- f_IF.
-    The analog filter (butter, bessel, cheby1, ellip) is made digital with the
-    bilinear transform and pre-warped cutoff; causal, so the delay is real.
-    Input must be a voltage: a current DAC needs the I/V stage of 03-06.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        DAC electrical output on the analog grid (03-06), in unit.
-    unit : str
-        Unit of samples; must be "V" ("A" is refused: set the DAC I/V conversion).
-    sampling_rate : float
-        Analog grid rate Fs_a in Hz.
-    filter_type : str
-        "butter", "bessel", "cheby1" or "ellip".
-    order : int
-        Filter order (number of poles).
-    cutoff_frequency : float
-        Cutoff in Hz: -3 dB for butter/bessel, passband edge for cheby1/ellip.
-    passband_ripple_db : float or None
-        Passband ripple in dB; cheby1 and ellip only, else None.
-    stopband_attenuation_db : float or None
-        Minimum stopband attenuation in dB; ellip only, else None.
-
-    Returns
-    -------
-    np.ndarray
-        Filtered voltage, V, same length (causal: includes the filter delay).
-    """
-
     # 1. Input validation
 
     # 1.1 Samples
@@ -117,13 +85,13 @@ def apply_reconstruction_filter(
 LC_POSITIONS = ("C1", "L2", "Cp2", "C3", "L4", "Cp4", "C5")
 
 
+# Polynomial in s (highest power first)
 def _poly(*c):
-    """Polynomial in s (highest power first)."""
     return np.atleast_1d(np.asarray(c, dtype=float))
 
 
+# ABCD sections of the ladder as (numerator 2x2 polys, denominator poly), s normalised by w0
 def _elements(values, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0):
-    """ABCD sections of the ladder as (numerator 2x2 polys, denominator poly), s normalised by w0."""
     sections = []
     for name in ("C1", "S2", "C3", "S4", "C5"):
         if name.startswith("C"):
@@ -146,8 +114,8 @@ def _elements(values, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0):
     return sections
 
 
+# Numerator and denominator of H(s/w0) = V_load / V_source * (R_S + R_L) / R_L
 def _transfer(values, source_ohm, load_ohm, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0):
-    """Numerator and denominator of H(s/w0) = V_load / V_source * (R_S + R_L) / R_L."""
     m = [[_poly(1.0), _poly(0.0)], [_poly(0.0), _poly(1.0)]]
     den = _poly(1.0)
     for sec, d in _elements(values, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0):
@@ -160,6 +128,7 @@ def _transfer(values, source_ohm, load_ohm, inductor_dcr_ohm, inductor_srf_hz, c
     return np.trim_zeros(den * (rs + rl), "f"), np.trim_zeros(bottom, "f")
 
 
+# Complex response of the board LC ladder at the given frequencies
 def lc_ladder_response(
     frequencies: np.ndarray,
     values: dict,
@@ -169,49 +138,13 @@ def lc_ladder_response(
     inductor_srf_hz: dict | None,
     capacitor_esl_h: float | None
 ) -> np.ndarray:
-    """
-    Complex response of the board LC ladder at the given frequencies.
-
-    The filter sits between the source resistance R_S (2 x 24.9 ohm behind the
-    1:1 transformer) and the load R_L (cable + instrument). Each part is an ABCD
-    matrix and the chain is their product. A shunt capacitor is a parallel
-    branch, a series inductor (with Cp across it) is a series branch:
-        Y_C = sC / (1 + s^2 L_ESL C),   Z_L = (sL + r) / (1 + s Cp (sL + r))
-    The inductor loss r is its datasheet DC resistance (1008CS DCR max), and
-    its self capacitance C_self, parallel to Cp, follows from the datasheet SRF:
-        C_self = 1 / ((2 pi SRF)^2 L)
-    The load voltage of the whole ladder is
-        V_L / V_S = R_L / (A R_L + B + R_S (C R_L + D))
-    and it is scaled by (R_S + R_L) / R_L so the passband gain is 1; the
-    resistive halving R_L / (R_S + R_L) stays in the 04-02 divider.
-
-    Parameters
-    ----------
-    frequencies : np.ndarray
-        Frequencies in Hz.
-    values : dict
-        Part values "C1", "L2", "Cp2", "C3", "L4", "Cp4", "C5" in F and H; Cp None = DNP.
-    source_ohm, load_ohm : float
-        Source and load resistance, ohm.
-    inductor_dcr_ohm : dict or None
-        DC resistance of "L2" and "L4" in ohm (datasheet); None = lossless.
-    inductor_srf_hz : dict or None
-        Self-resonant frequency of "L2" and "L4" in Hz (datasheet); None = no self capacitance.
-    capacitor_esl_h : float or None
-        Capacitor series inductance in H; None = ideal.
-
-    Returns
-    -------
-    np.ndarray
-        Complex H(f), 1 at DC for a lossless ladder.
-    """
-
     w0 = 2 * np.pi * 10e6
     num, den = _transfer(values, source_ohm, load_ohm, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h, w0)
     s = 1j * 2 * np.pi * np.asarray(frequencies, float) / w0
     return np.polyval(num, s) / np.polyval(den, s)
 
 
+# Low-pass the DAC output with the real board LC ladder
 def apply_lc_ladder_filter(
     samples: np.ndarray,
     unit: str,
@@ -224,36 +157,6 @@ def apply_lc_ladder_filter(
     capacitor_esl_h: float | None,
     prewarp_hz: float | None = None
 ) -> np.ndarray:
-    """
-    Low-pass the DAC output with the real board LC ladder.
-
-    Same job as apply_reconstruction_filter, but the response comes from the
-    actual capacitor and inductor values of the board (lc_ladder_response)
-    instead of an ideal prototype. The analog H(s) is made digital with the bilinear transform,
-    pre-warped so the response is exact at prewarp_hz (default: Fs_DAC area
-    images, 50 MHz):
-        s -> s * f_w / ((Fs_a / pi) tan(pi f_w / Fs_a))
-    Causal, so the delay is real. Input must be a voltage.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        DAC electrical output on the analog grid, V.
-    unit : str
-        Unit of samples; must be "V".
-    sampling_rate : float
-        Analog grid rate Fs_a in Hz.
-    values, source_ohm, load_ohm, inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h
-        As in lc_ladder_response.
-    prewarp_hz : float or None
-        Frequency where digital and analog responses match, Hz; None = 50 MHz.
-
-    Returns
-    -------
-    np.ndarray
-        Filtered voltage, V, same length.
-    """
-
     # 1. Input validation
 
     # 1.1 Samples and unit

@@ -5,8 +5,8 @@ import numpy as np
 from validation import check_number
 
 
+# Raise if frequencies / PSD are not matching finite 1D arrays on a uniform grid
 def _check_psd(frequencies, psd_db_hz):
-    """Raise if frequencies / PSD are not matching finite 1D arrays on a uniform grid."""
     for name, value in (("Frequencies", frequencies), ("PSD", psd_db_hz)):
         if not isinstance(value, np.ndarray) or value.ndim != 1 or value.size < 2:
             raise ValueError(f"{name} must be a 1D NumPy array with at least two points.")
@@ -18,34 +18,13 @@ def _check_psd(frequencies, psd_db_hz):
         raise ValueError("Frequencies must be strictly increasing.")
 
 
+# Integrate the PSD over a frequency band, like the band power marker of an analyzer
 def band_power_db(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,
     low_frequency: float,
     high_frequency: float
 ) -> float:
-    """
-    Integrate the PSD over a frequency band, like the band power marker of an analyzer.
-
-    The PSD is summed in linear units over the bins inside the band:
-        P = 10 log10( sum 10^(PSD / 10) * df )
-    The result keeps the reference of the PSD (dBFS/Hz -> dBFS, dBm/Hz -> dBm).
-
-    Parameters
-    ----------
-    frequencies : np.ndarray
-        Frequency grid of the PSD, Hz, uniform.
-    psd_db_hz : np.ndarray
-        PSD in dB/Hz (dBFS/Hz or dBm/Hz).
-    low_frequency, high_frequency : float
-        Band edges, Hz.
-
-    Returns
-    -------
-    float
-        Band power in dB (same reference as the PSD); -inf for an empty band.
-    """
-
     # 1. Input validation
     _check_psd(frequencies, psd_db_hz)
     if not (np.isfinite(low_frequency) and np.isfinite(high_frequency)) or high_frequency <= low_frequency:
@@ -61,34 +40,12 @@ def band_power_db(
     return float(10 * np.log10(np.sum(10 ** (psd_db_hz[band] / 10)) * df))
 
 
+# Convert dBFS (or dBFS/Hz) on the load into dBm (or dBm/Hz)
 def dbfs_to_dbm(
     level_dbfs: np.ndarray | float,
     full_scale: float,
     load_impedance: float
 ) -> np.ndarray | float:
-    """
-    Convert dBFS (or dBFS/Hz) on the load into dBm (or dBm/Hz).
-
-    0 dBFS is a sine with peak full_scale, its power in the load is:
-        P_FS = full_scale^2 / (2 R_L)
-    So every level only shifts by that power in dBm:
-        L_dBm = L_dBFS + 10 log10(P_FS / 1 mW)
-
-    Parameters
-    ----------
-    level_dbfs : np.ndarray or float
-        Level or PSD in dBFS (dBFS/Hz).
-    full_scale : float
-        Peak voltage of a 0 dBFS sine on the load, V.
-    load_impedance : float
-        Load resistance, ohm.
-
-    Returns
-    -------
-    np.ndarray or float
-        Same values in dBm (dBm/Hz).
-    """
-
     # 1. Input validation
     check_number("Full scale", full_scale, "positive")
     check_number("Load impedance", load_impedance, "positive")
@@ -100,6 +57,7 @@ def dbfs_to_dbm(
     return level_dbfs + p_fs_dbm
 
 
+# Measure the adjacent channel leakage ratio (ACLR) of the channel against its neighbours
 def compute_aclr(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,
@@ -107,32 +65,6 @@ def compute_aclr(
     channel_bandwidth: float,
     channel_spacing: float
 ) -> dict:
-    """
-    Measure the adjacent channel leakage ratio (ACLR) of the channel against its neighbours.
-
-    The channel power is integrated over the occupied bandwidth around fc:
-        P_ch = band power [fc - BW/2, fc + BW/2]
-    The same bandwidth one channel spacing lower and higher gives the
-    neighbours; ACLR is how far they are below the channel:
-        ACLR = P_ch - P_adjacent                    (dB, larger = better)
-
-    Parameters
-    ----------
-    frequencies, psd_db_hz : np.ndarray
-        Spectrum analyzer PSD (dBFS/Hz or dBm/Hz).
-    center_frequency : float
-        Channel centre fc, Hz.
-    channel_bandwidth : float
-        Measurement bandwidth of each channel, Hz ((1 + rolloff) * Rs).
-    channel_spacing : float
-        Distance between channel centres, Hz.
-
-    Returns
-    -------
-    dict
-        "channel_power" (dB, PSD reference), "aclr_lower", "aclr_upper" (dB).
-    """
-
     # 1. Input validation
     _check_psd(frequencies, psd_db_hz)
     for name, value in (("Centre frequency", center_frequency),
@@ -157,6 +89,7 @@ def compute_aclr(
     return {"channel_power": channel, "aclr_lower": channel - lower, "aclr_upper": channel - upper}
 
 
+# Measure the harmonics of the modulated carrier relative to the channel power
 def compute_harmonics(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,
@@ -164,31 +97,6 @@ def compute_harmonics(
     channel_bandwidth: float,
     orders: list
 ) -> dict:
-    """
-    Measure the harmonics of the modulated carrier relative to the channel power.
-
-    The k-th harmonic of a signal of bandwidth BW sits at k fc and is k times wider:
-        P_k = band power [k fc - k BW/2, k fc + k BW/2]
-        HD_k = P_k - P_ch                           (dBc)
-    Harmonics above the measured span are not reported (None).
-
-    Parameters
-    ----------
-    frequencies, psd_db_hz : np.ndarray
-        Spectrum analyzer PSD.
-    center_frequency : float
-        Carrier fc, Hz.
-    channel_bandwidth : float
-        Occupied bandwidth of the channel, Hz.
-    orders : list
-        Harmonic orders, integers >= 2 (e.g. [2, 3]).
-
-    Returns
-    -------
-    dict
-        Order -> level in dBc (None above the span).
-    """
-
     # 1. Input validation
     _check_psd(frequencies, psd_db_hz)
     check_number("Centre frequency", center_frequency, "positive")
@@ -210,6 +118,7 @@ def compute_harmonics(
     return result
 
 
+# Find the strongest spurious emission and the spurious-free dynamic range (SFDR)
 def compute_spurious(
     frequencies: np.ndarray,
     psd_db_hz: np.ndarray,
@@ -217,35 +126,6 @@ def compute_spurious(
     channel_bandwidth: float,
     start_frequency: float
 ) -> dict:
-    """
-    Find the strongest spurious emission and the spurious-free dynamic range (SFDR).
-
-    A window of one channel bandwidth slides over the whole span and its power
-    is compared with the channel power, so tones and wide spurs (images,
-    harmonics, DDS spurs) are measured the same way:
-        spur(f) = band power [f - BW/2, f + BW/2] - P_ch      (dBc)
-    The out-of-band domain fc +- 2.5 BW (ITU-R SM.329, covered by ACLR and the
-    signal's own skirts) and everything below start_frequency (DC) are excluded.
-        SFDR = -max spur(f)                                    (dB)
-
-    Parameters
-    ----------
-    frequencies, psd_db_hz : np.ndarray
-        Spectrum analyzer PSD.
-    center_frequency : float
-        Carrier fc, Hz.
-    channel_bandwidth : float
-        Occupied bandwidth of the channel = window width, Hz.
-    start_frequency : float
-        Lowest frequency searched, Hz.
-
-    Returns
-    -------
-    dict
-        "worst_dbc" (strongest spur, dBc), "frequency" (its window centre, Hz),
-        "sfdr_db" (dB).
-    """
-
     # 1. Input validation
     _check_psd(frequencies, psd_db_hz)
     check_number("Centre frequency", center_frequency, "positive")

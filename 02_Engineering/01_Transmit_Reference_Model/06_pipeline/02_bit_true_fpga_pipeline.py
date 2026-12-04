@@ -47,28 +47,8 @@ saturate = _fpga.saturate
 generate_nco = _fpga.generate_nco
 
 
+# Run the bit-true FPGA transmitter: fixed-width integers, exactly as in HDL
 def run_bit_true_fpga_pipeline():
-    """
-    Run the bit-true FPGA transmitter: fixed-width integers, exactly as in HDL.
-
-    Same chain as the ideal model, every value with its width from params (4).
-    The DAC codes are the golden reference for the HDL testbench:
-        bits -> differential coding -> EN 300 429 levels +-1, +-3 -> zero insertion -> FIR (FPGA_COEF_BITS)
-        -> round / saturate to FPGA_FIR_OUT_BITS -> DDS cos/sin -> I*cos - Q*sin
-        -> constant gain to DAC_BITS codes with DAC_BACKOFF_DB back-off
-    The division by sqrt(10) has no block: it is absorbed in the output gain.
-
-    Returns
-    -------
-    dict
-        Integer signals: bits, symbols_int_i, symbols_int_q,
-        rrc_coefficients_int, fir_i, fir_q, nco_cos, nco_sin, dac_codes.
-        For the hardware model and the analyzer, in the units of the ideal
-        model: if_samples (= dac_codes * LSB), full_scale, symbols,
-        normalized_symbols, rrc_coefficients (ideal, for the analyzer).
-        "fixed_point": word widths, shifts and checks for the report.
-    """
-
     sps = SAMPLES_PER_SYMBOL
 
     # 1. Bits, differential coding and EN 300 429 mapping: levels +-1, +-3 are already integers

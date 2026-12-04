@@ -3,26 +3,8 @@
 import numpy as np
 
 
+# Upsample symbols by inserting zeros between them
 def upsample_symbols(symbols: np.ndarray, samples_per_symbol: int) -> np.ndarray:
-    """
-    Upsample symbols by inserting zeros between them.
-
-    Symbol k lands at index k * sps, followed by sps - 1 zeros:
-        y[k * sps] = s[k],   all other samples = 0
-
-    Parameters
-    ----------
-    symbols : np.ndarray
-        Array of complex QAM symbols.
-    samples_per_symbol : int
-        Number of samples per symbol.
-
-    Returns
-    -------
-    np.ndarray
-        Upsampled complex QAM symbols, length len(symbols) * samples_per_symbol.
-    """
-
     # 1. Input validation
     if symbols is None:
         raise ValueError("Input symbols cannot be None.")

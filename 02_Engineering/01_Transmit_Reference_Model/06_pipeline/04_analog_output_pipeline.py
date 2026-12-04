@@ -30,6 +30,7 @@ apply_lc_ladder_filter = _analog.apply_lc_ladder_filter
 apply_transformer = _analog.apply_transformer
 
 
+# Pass the DAC pin signal through the filter (04-01), output stage (04-02),
 def run_analog_output_pipeline(
     electrical: dict,
     sampling_rate: float,
@@ -63,71 +64,6 @@ def run_analog_output_pipeline(
     transformer_low_corner_hz: float | None,
     transformer_high_corner_hz: float | None
 ) -> dict:
-    """
-    Pass the DAC pin signal through the filter (04-01), output stage (04-02),
-    amplifier limits (04-04), add the amplifier noise (04-03) at the amplifier
-    output and drive the load through the back-termination and cable (04-05).
-
-    The result is the voltage on the load, what the 05 instruments measure.
-    The amplifier noise reaches the load with its noise gain times the divider
-    (non-inverting / buffer: max(1, G), inverting: 1 + |G|):
-        noise_gain = noise_gain_amp * R_L / (R_L + R_out)
-    Its 0 dBFS level is the DAC full scale times the stage gain:
-        full_scale_load = |G * divider| * full_scale_DAC
-    Filter type None skips the filter; a current input (A) stops with an error.
-    filter_lc (board LC ladder, 04-01) replaces the 04-01 prototype when given.
-
-    Parameters
-    ----------
-    electrical : dict
-        03-06 result: "signal", "unit", "full_scale", "dc_level".
-    sampling_rate : float
-        Sample rate of the signal in Hz (analog grid Fs_a).
-    filter_type, filter_order, filter_cutoff_hz : str or None, int, float
-        Reconstruction filter (04-01); type None = no filter.
-    filter_ripple_db, filter_stopband_db : float or None
-        Passband ripple (cheby1, ellip) and stopband attenuation (ellip), dB.
-    buffer_enabled, voltage_gain : bool, float or None
-        Output stage (04-02): unity buffer and op-amp gain (None = no amplifier).
-    voltage_min_v, voltage_max_v : float or None
-        Output swing of the active stage, V (None = no clipping).
-    output_impedance_ohm, load_impedance_ohm : float, float or None
-        Source resistance and load (None = high-Z), ohm.
-    opamp_voltage_noise_v_rthz, opamp_current_noise_a_rthz : float or None
-        Op-amp e_n (V/sqrt(Hz), None = no noise) and i_n (A/sqrt(Hz)), 04-03.
-    source_resistance_ohm, temperature_k : float
-        Resistance at the op-amp input, ohm, and its temperature, K.
-    noise_seed : int or None
-        Seed of the analog noise.
-    amp_bandwidth_hz, amp_slew_rate_v_per_s, amp_current_limit_a : float or None
-        Amplifier limits (04-04); None = off.
-    cable_length_m : float or None
-        Cable length, m; None = no cable (resistive divider R_L / (R_L + R_out)).
-    cable_impedance_ohm, cable_velocity_factor : float
-        Cable Z0 (ohm) and velocity factor.
-    cable_loss_db_100m_sqrt_mhz, cable_loss_db_100m_per_mhz : float
-        Cable loss coefficients, dB/100 m.
-    filter_lc : dict or None
-        Keyword arguments of 04-01 apply_lc_ladder_filter (values, source_ohm, load_ohm,
-        inductor_dcr_ohm, inductor_srf_hz, capacitor_esl_h); None = use the 04-01 prototype.
-    transformer_turns_ratio : float or None
-        04-06 turns ratio N; None = no transformer.
-    transformer_insertion_loss_db, transformer_low_corner_hz, transformer_high_corner_hz : float or None
-        04-06 insertion loss (dB) and -3 dB corners (Hz); None = ideal.
-
-    Returns
-    -------
-    dict
-        "filtered" (filter output, V), "source" (stage output before Zout, V),
-        "amplifier" (amplifier output before Zout, V), "cable_input" (V, = load without cable),
-        "output" (load voltage with noise, V), "load_clean" (without 04-03 noise, V),
-        "unit" ("V"), "full_scale" (load peak at digital full scale, V, cable loss not included),
-        "amplifier_full_scale" (same at the amplifier output, V), "dc_level" (V),
-        "gain", "clipped_samples", "load_impedance", "noise_density" (V/sqrt(Hz) on
-        the load, cable loss not included), "noise_rms" (V), "slew_limited_samples",
-        "current_limited_samples", "cable_delay_s" (0 without cable).
-    """
-
     # 1. Input validation
     if not isinstance(electrical, dict) or not {"signal", "unit", "full_scale", "dc_level"} <= set(electrical):
         raise ValueError("Electrical output must be the 03-06 result dict.")

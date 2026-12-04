@@ -31,21 +31,8 @@ apply_fir = _ideal.apply_fir
 modulate_to_if = _ideal.modulate_to_if
 
 
+# Run the ideal floating-point transmitter (01-01 ... 01-07) with params
 def run_ideal_reference_pipeline():
-    """
-    Run the ideal floating-point transmitter (01-01 ... 01-07) with params.
-
-    PRBS15 -> differential coding -> EN 300 429 16-QAM -> normalize -> zero insertion -> RRC FIR -> IF.
-    Measurements are not part of the chain; 05 computes them from the result.
-
-    Returns
-    -------
-    dict
-        Every intermediate signal, keyed by name, in processing order:
-        bits, encoded_bits, symbols, normalized_symbols, upsampled_symbols,
-        rrc_coefficients, pulse_shaped_symbols, if_samples.
-    """
-
     # 1. PRBS15 generation
     bits = prbs15_generator(NUM_BITS)
 

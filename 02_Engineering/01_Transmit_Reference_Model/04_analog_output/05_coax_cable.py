@@ -8,6 +8,7 @@ from validation import check_number, check_optional_number, check_signal
 SPEED_OF_LIGHT = 299_792_458.0     # m/s
 
 
+# Voltage transfer of a source, a lossy line and a load, per frequency
 def cable_response(
     frequencies: np.ndarray,
     length_m: float,
@@ -18,45 +19,6 @@ def cable_response(
     source_impedance: float,
     load_impedance: float | None
 ) -> dict:
-    """
-    Voltage transfer of a source, a lossy line and a load, per frequency.
-
-    The line has a propagation constant from its loss and its delay. The loss
-    grows with sqrt(f) (conductor, skin effect) and with f (dielectric):
-        alpha(f) = (a * sqrt(f_MHz) + b * f_MHz) / 100 * ln(10) / 20     (Np/m)
-        beta(f) = 2 pi f / (v * c)                                       (rad/m)
-    One line section is the ABCD matrix with gamma = alpha + j beta:
-        A = D = cosh(gamma l),  B = Z0 sinh(gamma l),  C = sinh(gamma l) / Z0
-    The source v_s behind Z_s drives the line, the load Z_L ends it:
-        v_L / v_s = 1 / (A + B / Z_L + Z_s (C + D / Z_L))
-        v_in / v_s = (A + B / Z_L) * v_L / v_s
-    An open load (Z_L None) gives v_L / v_s = 1 / (A + Z_s C). Mismatch
-    (Z_s or Z_L different from Z0) appears as reflections, not as a gain.
-
-    Parameters
-    ----------
-    frequencies : np.ndarray
-        Frequencies, Hz (>= 0).
-    length_m : float
-        Cable length, m.
-    characteristic_impedance : float
-        Z0, ohm.
-    velocity_factor : float
-        v = velocity / c, 0 < v <= 1.
-    loss_db_100m_sqrt_mhz, loss_db_100m_per_mhz : float
-        Loss coefficients a and b, dB/100 m (datasheet fit).
-    source_impedance : float
-        Z_s, ohm (back-termination).
-    load_impedance : float or None
-        Z_L, ohm; None = open.
-
-    Returns
-    -------
-    dict
-        "load" (v_L / v_s), "input" (v_in / v_s), "loss_db" (line loss, dB),
-        "delay_s" (l / (v c)), "gamma_source", "gamma_load" (reflection coefficients).
-    """
-
     f_mhz = np.asarray(frequencies, dtype=float) / 1e6
     alpha = (loss_db_100m_sqrt_mhz * np.sqrt(f_mhz) + loss_db_100m_per_mhz * f_mhz) / 100 * np.log(10) / 20
     beta = 2 * np.pi * f_mhz * 1e6 / (velocity_factor * SPEED_OF_LIGHT)
@@ -81,6 +43,7 @@ def cable_response(
     }
 
 
+# Send the amplifier output through the back-termination and a coaxial cable to the load
 def apply_coax_cable(
     samples: np.ndarray,
     unit: str,
@@ -93,47 +56,6 @@ def apply_coax_cable(
     source_impedance: float,
     load_impedance: float | None
 ) -> dict:
-    """
-    Send the amplifier output through the back-termination and a coaxial cable to the load.
-
-    The amplifier is a voltage source v_s behind its output resistance Z_s.
-    The cable is a lossy transmission line, so the voltage on the load is the
-    source filtered by the line transfer of cable_response (loss, delay,
-    reflections between Z_s, Z0 and Z_L):
-        V_L(f) = H_L(f) * V_s(f),   V_in(f) = H_in(f) * V_s(f)
-    Matched (Z_s = Z0 = Z_L) this is the usual half voltage with the cable
-    loss and delay: H_L = 1/2 * exp(-gamma l). The transfer is applied with
-    one FFT; the record is zero-padded so the delay and the reflections do not
-    wrap around.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Amplifier source voltage v_s (before Z_s), V.
-    unit : str
-        Must be "V".
-    sampling_rate : float
-        Analog grid rate Fs_a, Hz.
-    length_m : float
-        Cable length, m (> 0).
-    characteristic_impedance : float
-        Z0, ohm.
-    velocity_factor : float
-        Velocity factor, 0 < v <= 1.
-    loss_db_100m_sqrt_mhz, loss_db_100m_per_mhz : float
-        Loss coefficients, dB/100 m per sqrt(MHz) and per MHz.
-    source_impedance : float
-        Back-termination Z_s, ohm.
-    load_impedance : float or None
-        Load Z_L, ohm; None = open (high-Z scope).
-
-    Returns
-    -------
-    dict
-        "output" (load voltage, V), "input" (voltage at the cable input, V),
-        "delay_s" (s), "gamma_source", "gamma_load".
-    """
-
     # 1. Input validation
 
     # 1.1 Samples and unit

@@ -6,6 +6,7 @@ import numpy as np
 from validation import check_below_nyquist, check_integer, check_number
 
 
+# Generate integer cos/sin carrier samples like the Vivado DDS Compiler
 def generate_nco(
     num_samples: int,
     sampling_rate: float,
@@ -14,44 +15,6 @@ def generate_nco(
     lut_address_bits: int,
     amplitude_bits: int
 ) -> tuple[np.ndarray, np.ndarray, float]:
-    """
-    Generate integer cos/sin carrier samples like the Vivado DDS Compiler.
-
-    A P-bit phase accumulator steps by a fixed increment every clock:
-        phase_increment = round(f / Fs * 2^P)
-        phase[n]        = (n * phase_increment) mod 2^P
-    Its top A bits address a cos/sin table with B-bit amplitude:
-        address[n] = phase[n] >> (P - A)
-        cos[n]     = round(cos(2 pi address / 2^A) * (2^(B-1) - 1))
-    P sets the frequency step Fs / 2^P (real frequency is returned), the
-    dropped P - A phase bits create spurs, B adds about 6 dB SNR per bit.
-    For f / Fs = 1/20 the DDS is slightly off frequency with small spurs.
-
-    Parameters
-    ----------
-    num_samples : int
-        Number of output samples.
-    sampling_rate : float
-        FPGA output sample rate Fs in Hz.
-    frequency : float
-        Wanted carrier frequency f in Hz, 0 < f < Fs / 2.
-    phase_bits : int
-        Phase accumulator width P in bits.
-    lut_address_bits : int
-        Lookup table address width A in bits (table has 2^A entries), A <= P.
-    amplitude_bits : int
-        Signed output width B of the cos/sin words in bits.
-
-    Returns
-    -------
-    cos_int : np.ndarray
-        Integer cosine samples (int64), length num_samples.
-    sin_int : np.ndarray
-        Integer sine samples (int64), length num_samples.
-    actual_frequency : float
-        Carrier frequency the DDS really produces, in Hz.
-    """
-
     # 1. Input validation
     for name, value in (("num_samples", num_samples), ("phase_bits", phase_bits),
                         ("lut_address_bits", lut_address_bits),

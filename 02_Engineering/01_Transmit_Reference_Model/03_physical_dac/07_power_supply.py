@@ -7,8 +7,8 @@ from validation import check_number, check_optional_number, check_signal
 AVDD_RANGE_V = (2.7, 3.6)    # AD9744 AVDD operating range
 
 
+# R_dc + (sL || R_ac); R_ac makes |sL || R_ac| = |Z| at 100 MHz (datasheet point)
 def _ferrite_impedance(f, dcr_ohm, l_h, z100_ohm):
-    """R_dc + (sL || R_ac); R_ac makes |sL || R_ac| = |Z| at 100 MHz (datasheet point)."""
     wl = 2 * np.pi * 100e6 * l_h
     if z100_ohm >= wl:
         raise ValueError("Ferrite inductance too small for its 100 MHz impedance.")
@@ -17,8 +17,8 @@ def _ferrite_impedance(f, dcr_ohm, l_h, z100_ohm):
     return dcr_ohm + sl * r_ac / (sl + r_ac)
 
 
+# Parallel decoupling capacitors, each C with series ESR and ESL
 def _shunt_impedance(f, capacitors):
-    """Parallel decoupling capacitors, each C with series ESR and ESL."""
     s = 1j * 2 * np.pi * np.asarray(f, float)
     y = np.zeros_like(s)
     for c, esr, esl in capacitors:
@@ -26,6 +26,7 @@ def _shunt_impedance(f, capacitors):
     return 1 / y
 
 
+# Transfer of a ripple on +3V3 to the AVDD pin through the ferrite and the decoupling
 def supply_filter_response(
     frequencies: np.ndarray,
     ferrite_dcr_ohm: float,
@@ -33,37 +34,12 @@ def supply_filter_response(
     ferrite_z100_ohm: float,
     capacitors: list
 ) -> np.ndarray:
-    """
-    Transfer of a ripple on +3V3 to the AVDD pin through the ferrite and the decoupling.
-
-    The ferrite and the capacitors form a voltage divider:
-        H(f) = Z_C / (Z_FB + Z_C)
-    The ferrite is its DC resistance plus an inductance that turns resistive at
-    high frequency (datasheet: |Z| at 100 MHz):
-        Z_FB = R_dc + (sL || R_ac)
-    Every capacitor has its ESR and ESL, and they are in parallel:
-        1 / Z_C = sum 1 / (ESR + s ESL + 1 / (s C))
-
-    Parameters
-    ----------
-    frequencies : np.ndarray
-        Frequencies in Hz (> 0).
-    ferrite_dcr_ohm, ferrite_l_h, ferrite_z100_ohm : float
-        Ferrite DC resistance (ohm), low-frequency inductance (H) and |Z| at 100 MHz (ohm).
-    capacitors : list of (C, ESR, ESL)
-        Decoupling capacitors at the pin, F, ohm, H.
-
-    Returns
-    -------
-    np.ndarray
-        Complex H(f), AVDD ripple / +3V3 ripple.
-    """
-
     z_fb = _ferrite_impedance(frequencies, ferrite_dcr_ohm, ferrite_l_h, ferrite_z100_ohm)
     z_c = _shunt_impedance(frequencies, capacitors)
     return z_c / (z_fb + z_c)
 
 
+# Feed the supply of the DAC board through to the DAC output
 def apply_supply_ripple(
     samples: np.ndarray,
     full_scale: float,
@@ -78,42 +54,6 @@ def apply_supply_ripple(
     ferrite_z100_ohm: float,
     capacitors: list
 ) -> dict:
-    """
-    Feed the supply of the DAC board through to the DAC output.
-
-    DC: the AVDD current drops a little voltage on the ferrite resistance, and
-    AVDD must stay inside the AD9744 range 2.7 ... 3.6 V:
-        V_AVDD = V_supply - I_AVDD * R_dc
-    AC: a ripple on +3V3 (sine, amplitude ripple_v at ripple_hz) is divided down
-    by the ferrite and the capacitors (supply_filter_response). The DAC passes
-    the AVDD ripple to its output with the datasheet PSRR in % FSR per volt:
-        e(t) = PSRR / 100 * FSR * |H(f_r)| * ripple_v * sin(2 pi f_r t),  FSR = 2 * full_scale
-    Without a ripple value the signal is unchanged and only the DC check runs.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        DAC output in model units on the analog grid.
-    full_scale : float
-        DAC full scale (peak) in model units.
-    sampling_rate : float
-        Analog grid rate Fs_a, Hz.
-    supply_v, load_a : float
-        +3V3 voltage (V) and AVDD current (A).
-    ripple_v, ripple_hz : float or None
-        Ripple amplitude on +3V3 (V peak) and its frequency (Hz); None = no ripple.
-    psrr_pct_fsr_per_v : float
-        AVDD power-supply rejection, % FSR / V (datasheet).
-    ferrite_dcr_ohm, ferrite_l_h, ferrite_z100_ohm, capacitors
-        As in supply_filter_response.
-
-    Returns
-    -------
-    dict
-        "signal" (model units), "avdd_v" (DC, V), "avdd_ripple_v" (peak at the pin, V),
-        "error_dbfs" (ripple tone at the output, dBFS; None without ripple).
-    """
-
     # 1. Input validation
 
     # 1.1 Signal and scaling

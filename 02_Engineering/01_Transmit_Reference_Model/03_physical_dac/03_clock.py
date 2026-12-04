@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Add the error caused by white random jitter of the DAC clock
 def add_clock_jitter(
     samples: np.ndarray,
     clock_jitter_rms: float | None,
@@ -12,33 +13,6 @@ def add_clock_jitter(
     dac_jitter_rms: float | None,
     seed: int | None
 ) -> np.ndarray:
-    """
-    Add the error caused by white random jitter of the DAC clock.
-
-    Oscillator and DAC jitter add as RMS:
-        sigma_t = sqrt(clock^2 + dac^2),   dt_n ~ N(0, sigma_t)
-    Every DAC step comes dt_n too early or late, which gives the error:
-        e[n] = -(x[n] - x[n-1]) * dt_n * Fs
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real DAC samples at the DAC rate.
-    clock_jitter_rms : float or None
-        Oscillator RMS jitter in s. None = ideal clock.
-    sampling_rate : float
-        DAC sample rate Fs in Hz.
-    dac_jitter_rms : float or None
-        DAC internal (aperture) RMS jitter in s. None = not given.
-    seed : int or None
-        Random seed (repeatable results).
-
-    Returns
-    -------
-    np.ndarray
-        Samples with jitter error, same length and units.
-    """
-
     # 1. Input validation
     check_signal(samples, "Samples", "real", require_finite=False)
 
@@ -68,6 +42,7 @@ def add_clock_jitter(
     return samples + amplitude_errors
 
 
+# Add the error caused by the clock phase noise from the datasheet mask L(f)
 def add_clock_phase_noise(
     samples: np.ndarray,
     sampling_rate: float,
@@ -75,33 +50,6 @@ def add_clock_phase_noise(
     phase_noise_dbc_hz: np.ndarray | None,
     seed: int | None
 ) -> np.ndarray:
-    """
-    Add the error caused by the clock phase noise from the datasheet mask L(f).
-
-    L(f) is interpolated in dB over log f and turned into a random phase with:
-        S_phi(f) = 2 * 10^(L(f) / 10)
-    The phase is a timing error that shifts the DAC steps as in 03-03:
-        dt[n] = phi[n] / (2 pi Fs)
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real DAC samples at the DAC rate.
-    sampling_rate : float
-        DAC clock = sample rate Fs in Hz.
-    offset_frequencies : array or None
-        Mask offsets in Hz, increasing. None = no phase noise.
-    phase_noise_dbc_hz : array or None
-        L(f) at these offsets in dBc/Hz.
-    seed : int or None
-        Random seed (repeatable results).
-
-    Returns
-    -------
-    np.ndarray
-        Samples with phase noise error, same length and units.
-    """
-
     # 1. Input validation
     check_signal(samples, "Samples", "real", require_finite=False)
 

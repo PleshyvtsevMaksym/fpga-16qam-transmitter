@@ -14,25 +14,8 @@ SIGNAL_KINDS = ("real", "complex", "numeric")
 NUMBER_RANGES = ("positive", "non-negative", "non-zero", "any")
 
 
+# Check a signal: non-empty 1D NumPy array of the right kind
 def check_signal(samples, name: str, kind: str, require_finite: bool) -> None:
-    """
-    Check a signal: non-empty 1D NumPy array of the right kind.
-
-    Raises TypeError for a non-array, non-numeric or wrong-kind array
-    (complex where real is needed, real where complex is needed), and
-    ValueError for a wrong shape, an empty array or NaN / inf values.
-
-    Parameters
-    ----------
-    samples : any
-        Value to check.
-    name : str
-        Name used in the error message, e.g. "Samples".
-    kind : str
-        "real", "complex" or "numeric" (real or complex).
-    require_finite : bool
-        True: NaN and inf are refused.
-    """
     if not isinstance(samples, np.ndarray):
         raise TypeError(f"{name} must be a NumPy array.")
     if samples.ndim != 1 or samples.size == 0:
@@ -47,14 +30,8 @@ def check_signal(samples, name: str, kind: str, require_finite: bool) -> None:
         raise ValueError(f"{name} must contain finite values.")
 
 
+# Check a scalar: a real finite number in the allowed range
 def check_number(name: str, value, allowed: str) -> None:
-    """
-    Check a scalar: a real finite number in the allowed range.
-
-    Raises TypeError for a non-number (bool and str included) and ValueError
-    for NaN / inf or a value outside "positive", "non-negative", "non-zero"
-    (any sign, e.g. an inverting gain) or "any".
-    """
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Real):
         raise TypeError(f"{name} must be a real number.")
     if not np.isfinite(value):
@@ -67,19 +44,19 @@ def check_number(name: str, value, allowed: str) -> None:
         raise ValueError(f"{name} must be non-zero.")
 
 
+# Same as check_number, but None (= switched off) is accepted
 def check_optional_number(name: str, value, allowed: str) -> None:
-    """Same as check_number, but None (= switched off) is accepted."""
     if value is not None:
         check_number(name, value, allowed)
 
 
+# Check an integer >= minimum (bool refused); raises ValueError
 def check_integer(name: str, value, minimum: int) -> None:
-    """Check an integer >= minimum (bool refused); raises ValueError."""
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Integral) or value < minimum:
         raise ValueError(f"{name} must be an integer >= {minimum}.")
 
 
+# Check 0 < frequency < sampling_rate / 2; raises ValueError
 def check_below_nyquist(name: str, frequency, sampling_rate) -> None:
-    """Check 0 < frequency < sampling_rate / 2; raises ValueError."""
     if not np.isfinite(frequency) or not 0 < frequency < sampling_rate / 2:
         raise ValueError(f"{name} must be between 0 and the Nyquist frequency.")

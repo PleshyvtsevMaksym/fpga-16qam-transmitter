@@ -5,33 +5,11 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Compute the normalized two-sided amplitude spectrum in dB
 def compute_spectrum(
     samples: np.ndarray,
     sampling_rate: float
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Compute the normalized two-sided amplitude spectrum in dB.
-
-    One FFT over the whole signal (rectangular window), scaled by N:
-        |X[k]| / N
-    A complex tone of amplitude A shows A, a real cosine A / 2 in each of
-    its two bins. Amplitude spectrum, not a calibrated PSD.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Input real or complex signal samples.
-    sampling_rate : float
-        Sampling frequency in Hz.
-
-    Returns
-    -------
-    frequencies : np.ndarray
-        Shifted frequency bins in Hz, from -Fs/2 upwards.
-    magnitude_db : np.ndarray
-        Normalized two-sided amplitude spectrum in dB (dB re 1).
-    """
-
     # 1. Input validation
     check_signal(samples, "Samples", "numeric", require_finite=True)
 
@@ -59,38 +37,13 @@ def compute_spectrum(
     return frequencies, magnitude_db
 
 
+# Measure the one-sided PSD like a spectrum analyzer
 def compute_psd(
     samples: np.ndarray,
     sampling_rate: float,
     rbw: float,
     reference_level: float
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Measure the one-sided PSD like a spectrum analyzer.
-
-    Welch average of Hann segments, 50 % overlap; the segment length sets the RBW:
-        RBW = 1.5 * Fs / N_seg
-    Result in dBFS/Hz, 0 dBFS = sine with peak reference_level.
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real signal samples.
-    sampling_rate : float
-        Sampling frequency in Hz.
-    rbw : float
-        Resolution bandwidth in Hz.
-    reference_level : float
-        Peak value of a 0 dBFS sine (DAC full scale), signal units.
-
-    Returns
-    -------
-    frequencies : np.ndarray
-        Frequencies 0 ... Fs/2 in Hz.
-    psd_dbfs_hz : np.ndarray
-        Power spectral density in dBFS/Hz.
-    """
-
     # 1. Input validation
     if not isinstance(samples, np.ndarray) or samples.ndim != 1 or samples.size == 0:
         raise ValueError("Samples must be a non-empty 1D NumPy array.")

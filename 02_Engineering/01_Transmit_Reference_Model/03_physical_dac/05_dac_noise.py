@@ -5,6 +5,7 @@ import numpy as np
 from validation import check_number, check_signal
 
 
+# Add the white output noise of the DAC from its NSD in dBFS/Hz
 def add_dac_noise(
     samples: np.ndarray,
     nsd_dbfs_hz: float | None,
@@ -12,31 +13,6 @@ def add_dac_noise(
     sampling_rate: float,
     seed: int | None
 ) -> np.ndarray:
-    """
-    Add the white output noise of the DAC from its NSD in dBFS/Hz.
-
-    The NSD is relative to a full-scale sine and spread over 0 ... Fs/2:
-        P_noise = (full_scale^2 / 2) * 10^(NSD / 10) * Fs / 2
-
-    Parameters
-    ----------
-    samples : np.ndarray
-        Real DAC output samples.
-    nsd_dbfs_hz : float or None
-        Noise spectral density in dBFS/Hz. None = noiseless DAC.
-    full_scale : float
-        Signal value at DAC full scale.
-    sampling_rate : float
-        Sample rate of the samples in Hz (analog grid rate after 03-04).
-    seed : int or None
-        Random seed (repeatable results).
-
-    Returns
-    -------
-    np.ndarray
-        Samples with DAC noise, same length and units.
-    """
-
     # 1. Input validation
     check_signal(samples, "Samples", "real", require_finite=False)
 
