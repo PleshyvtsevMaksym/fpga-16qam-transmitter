@@ -2,6 +2,8 @@
 
 from importlib import import_module
 
+import numpy as np
+
 import params
 
 _pipeline = import_module("05_pipeline")
@@ -30,7 +32,7 @@ def main():
     step_plots.plot_all_steps(ideal, fpga, dac, analog, params.SAMPLE_RATE)
 
 
-DAC_SETTINGS = ("full_scale", "dac_bits", "dac_backoff_db", "dac_hd2_dbc", "dac_hd3_dbc",
+DAC_SETTINGS = ("full_scale", "dac_bits", "dac_hd2_dbc", "dac_hd3_dbc",
                 "dac_hd_test_level_dbfs", "clock_jitter_rms", "analog_oversampling", "dac_nsd_dbfs_hz",
                 "dac_full_scale_current_a", "dac_iv_transimpedance_ohm", "seed")
 
@@ -38,9 +40,8 @@ DAC_SETTINGS = ("full_scale", "dac_bits", "dac_backoff_db", "dac_hd2_dbc", "dac_
 # All 03 and 04 pipeline arguments from params
 def hardware_settings(fpga):
     return dict(
-        full_scale=fpga.get("full_scale"),
+        full_scale=fpga["full_scale"] if "full_scale" in fpga else float(np.max(np.abs(fpga["if_samples"]))),
         dac_bits=params.DAC_BITS,
-        dac_backoff_db=params.DAC_BACKOFF_DB,
         dac_hd2_dbc=params.DAC_HD2_DBC,
         dac_hd3_dbc=params.DAC_HD3_DBC,
         dac_hd_test_level_dbfs=params.DAC_HD_TEST_LEVEL_DBFS,

@@ -88,7 +88,7 @@ DAC_NSD_DBM_HZ = -155.0            # [DS AD9744] noise spectral density, transfo
 
 # 5.1 DAC resolution and scaling
 DAC_BITS = 14                      # [DS AD9744] resolution N = 14 bit
-DAC_BACKOFF_DB = 0.0               # [DESIGN] signal peak below DAC full scale, dB
+DAC_BACKOFF_DB = 0.0               # [DESIGN] 02 bit-true FPGA output gain: signal peak below DAC full scale, dB
 
 # 5.2 DAC nonlinearity (static, from harmonic distortion)
 DAC_HD2_DBC = -DAC_SFDR_DBC        # [DERIVED DS AD9744] = -SFDR: the datasheet gives no HD2, worst case = all spur power in HD2

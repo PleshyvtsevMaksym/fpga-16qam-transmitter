@@ -1,5 +1,4 @@
-"""03-01 DAC quantization: ideal N-bit DAC with two's complement codes."""
-
+"""03-01 DAC quantization: ideal 14-bit DAC; levels are symmetric around zero (straight binary codes on the board)."""
 
 import numpy as np
 
@@ -30,7 +29,7 @@ def quantize_dac(
     # 4. Convert samples to digital codes
     digital_codes = np.round(samples / delta)
 
-    # 5. Saturate digital codes (two's complement range)
+    # 5. Saturate to the 2^N levels (code - 2^(N-1) of the straight binary code)
     min_code = -(2 ** (num_bits - 1))
     max_code = 2 ** (num_bits - 1) - 1
     digital_codes = np.clip(digital_codes, min_code, max_code)
@@ -39,22 +38,3 @@ def quantize_dac(
     quantized_samples = digital_codes * delta
 
     return quantized_samples
-
-
-# Compute the DAC full scale from the signal peak and the back-off
-def compute_full_scale(samples: np.ndarray, backoff_db: float) -> float:
-    # 1. Input validation
-    if not isinstance(samples, np.ndarray) or samples.ndim != 1 or samples.size == 0:
-        raise ValueError("Samples must be a non-empty 1D NumPy array.")
-
-    if not np.isfinite(backoff_db) or backoff_db < 0:
-        raise ValueError("Back-off must be a non-negative finite number in dB.")
-
-    # 2. Signal peak
-    peak = np.max(np.abs(samples))
-
-    if peak == 0:
-        raise ValueError("Samples must not be all zero.")
-
-    # 3. Full scale above the peak by the back-off
-    return float(peak * 10 ** (backoff_db / 20))

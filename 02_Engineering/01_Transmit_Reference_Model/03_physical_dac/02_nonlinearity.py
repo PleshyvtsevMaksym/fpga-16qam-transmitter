@@ -1,4 +1,4 @@
-"""03-02 Static DAC nonlinearity: HD2 / HD3 from the datasheet SFDR."""
+"""03-02 DAC nonlinearity: HD2 / HD3 from the datasheet SFDR."""
 
 import numpy as np
 
