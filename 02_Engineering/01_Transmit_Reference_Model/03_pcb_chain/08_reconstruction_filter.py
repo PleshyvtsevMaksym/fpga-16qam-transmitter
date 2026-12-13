@@ -1,4 +1,4 @@
-"""04-02 Reconstruction filter: the 5th-order LC ladder on the board, C1 - L2 // Cp2 - C3 - L4 // Cp4 - C5."""
+"""03-08 Reconstruction filter: the 5th-order LC ladder on the board, C1 - L2 // Cp2 - C3 - L4 // Cp4 - C5."""
 
 import numpy as np
 from scipy import signal

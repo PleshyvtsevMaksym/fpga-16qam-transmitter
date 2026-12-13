@@ -20,11 +20,22 @@ import math
 # 1. MODULATION PARAMETERS (01 ideal reference)
 # ============================================================
 
-BITS_PER_SYMBOL = 4                 # [STD EN 300 429 cl. 9, Fig. 7] 16-QAM: 4 bits per symbol
-NUM_SYMBOLS = 8192                  # [DESIGN SYS-003, 2026-11-28] 32 768 bits >= one PRBS15 period (EN 300 429 cl. 7.1)
+QAM_ORDER = 16                      # [STD EN 300 429 cl. 9, Fig. 7] 16-QAM, M = 16
+BITS_PER_SYMBOL = 4                 # [DERIVED] m = log2(M), eq. (2.8)
+
+# 1.1 Transport packet framing (01-02), no Reed-Solomon, no interleaver
+PACKET_BYTES = 188                  # [STD EN 300 429 cl. 6, Fig. 2b] MPEG-2 transport packet: 1 sync byte + 187 bytes
+PACKETS_PER_GROUP = 8               # [STD EN 300 429 cl. 7.1, Fig. 2b] randomizer reloaded every 8 packets
+SYNC_BYTE = 0x47                    # [STD EN 300 429 cl. 6, Fig. 2b] MPEG-2 sync byte
+SYNC_BYTE_INVERTED = 0xB8           # [STD EN 300 429 cl. 7.1, Fig. 2b] first sync byte of a group, inverted 0x47
+PRBS_BYTES_PER_GROUP = PACKETS_PER_GROUP * (PACKET_BYTES - 1) + PACKETS_PER_GROUP - 1   # [DERIVED] 8 * 187 + 7 = 1503 bytes, eq. (2.7)
+GROUP_BYTES = PACKETS_PER_GROUP * PACKET_BYTES   # [DERIVED] 8 * 188 = 1504 bytes, eq. (2.6)
+NUM_GROUPS = 3                      # [DESIGN, Maksym 2026-11-30] 3 packet groups = 4512 bytes
+
+NUM_SYMBOLS = NUM_GROUPS * GROUP_BYTES * 8 // BITS_PER_SYMBOL   # [DERIVED] 3 * 1504 * 2 = 9024 symbols, eq. (2.8)
 NUM_BITS = NUM_SYMBOLS * BITS_PER_SYMBOL   # [DERIVED] NUM_SYMBOLS * BITS_PER_SYMBOL
 
-QAM_AVG_ENERGY = 10.0               # [DERIVED] mean of I^2 + Q^2 for the EN 300 429 Fig. 7 levels +-1, +-3
+QAM_AVG_ENERGY = 2 * (QAM_ORDER - 1) / 3   # [DERIVED] E_const = 2(M - 1) / 3 = 10, eq. (2.16)
 
 
 # ============================================================
@@ -35,7 +46,9 @@ SYMBOL_RATE = 1_000_000       # [DESIGN SYS-010, 2026-11-28] 1 MBd
 SAMPLE_RATE = 50_000_000      # [DESIGN DSP-013, 2026-11-28] 50 MSa/s = Nexys 100 MHz / 2: Pmod timing window ~14 ns
 IF_FREQUENCY = 5_000_000      # [DESIGN SYS-013, 2026-11-28] 5 MHz: 1st Nyquist zone, images at 45 / 55 MHz
 
-SAMPLES_PER_SYMBOL = SAMPLE_RATE // SYMBOL_RATE   # [DERIVED] SAMPLE_RATE / SYMBOL_RATE = 50
+SAMPLES_PER_SYMBOL = SAMPLE_RATE // SYMBOL_RATE   # [DERIVED] L = Fs / Rs = 50, eq. (2.21)
+if SAMPLE_RATE % SYMBOL_RATE != 0:
+    raise ValueError("Fs / Rs must be an integer (eq. 2.21).")
 
 
 # ============================================================
@@ -44,6 +57,7 @@ SAMPLES_PER_SYMBOL = SAMPLE_RATE // SYMBOL_RATE   # [DERIVED] SAMPLE_RATE / SYMB
 
 RRC_ROLLOFF = 0.15            # [STD EN 300 429 cl. 9] square-root raised cosine, roll-off 0.15 (SYS-006)
 RRC_SPAN = 152                # [DERIVED EN 300 429 Annex A] shortest span with > 43 dB rejection from 1.15 fN incl. 16-bit coefficients (DSP-016, Maksym 2026-11-28)
+BASEBAND_BANDWIDTH = (1 + RRC_ROLLOFF) * SYMBOL_RATE / 2   # [DERIVED] B_BB = (1 + a) Rs / 2 = 575 kHz, eq. (2.25)
 
 
 # ============================================================

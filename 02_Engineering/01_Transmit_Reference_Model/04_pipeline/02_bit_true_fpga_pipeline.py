@@ -5,7 +5,8 @@ from importlib import import_module
 import numpy as np
 
 from params import (
-    NUM_BITS,
+    NUM_GROUPS,
+    QAM_ORDER,
     QAM_AVG_ENERGY,
     SAMPLES_PER_SYMBOL,
     SAMPLE_RATE,
@@ -23,12 +24,12 @@ from params import (
     DAC_BACKOFF_DB,
 )
 
-# Same PRBS, differential coding, EN 300 429 mapping and RRC design as the reference (integer logic in the FPGA)
+# Same framing, differential coding, EN 300 429 mapping and RRC as the reference (integer logic in the FPGA)
 _ideal = import_module("01_ideal_reference")
-prbs15_generator = _ideal.prbs15_generator
-differential_encode = _ideal.differential_encode
-qam16_en300429_mapping = _ideal.qam16_en300429_mapping
-normalize_symbols = _ideal.normalize_symbols
+transport_packet_framing = _ideal.transport_packet_framing
+byte_to_symbol_differential = _ideal.byte_to_symbol_differential
+qam_constellation_mapping = _ideal.qam_constellation_mapping
+symbol_normalization = _ideal.symbol_normalization
 design_rrc = _ideal.design_rrc
 
 _fpga = import_module("02_bit_true_fpga")
@@ -43,11 +44,11 @@ generate_nco = _fpga.generate_nco
 def run_bit_true_fpga_pipeline():
     sps = SAMPLES_PER_SYMBOL
 
-    # 1. Bits, differential coding and EN 300 429 mapping: levels +-1, +-3 are already integers
-    bits = prbs15_generator(NUM_BITS)
-    map_i, map_q = qam16_en300429_mapping(differential_encode(bits))
-    symbols_i = np.asarray(map_i).astype(np.int64)
-    symbols_q = np.asarray(map_q).astype(np.int64)
+    # 1. Packet groups, differential coding and EN 300 429 mapping: levels +-1, +-3 are already integers
+    data_bytes = transport_packet_framing(NUM_GROUPS)
+    points = qam_constellation_mapping(byte_to_symbol_differential(data_bytes))
+    symbols_i = points.real.astype(np.int64)
+    symbols_q = points.imag.astype(np.int64)
     symbol_bits = required_bits(int(np.max(np.abs(np.concatenate([symbols_i, symbols_q])))))
 
     # 2. Zero insertion (upsampling) on integers
@@ -111,7 +112,7 @@ def run_bit_true_fpga_pipeline():
     symbols = symbols_i + 1j * symbols_q
 
     return {
-        "bits": bits,
+        "data_bytes": data_bytes,
         "symbols_int_i": symbols_i,
         "symbols_int_q": symbols_q,
         "rrc_coefficients_int": rrc_int,
@@ -123,7 +124,7 @@ def run_bit_true_fpga_pipeline():
         "if_samples": if_samples,
         "full_scale": float(full_scale),
         "symbols": symbols,
-        "normalized_symbols": normalize_symbols(symbols.astype(complex), QAM_AVG_ENERGY),
+        "normalized_symbols": symbol_normalization(symbols.astype(complex), QAM_ORDER),
         "rrc_coefficients": rrc,
         "fixed_point": {
             "symbol_bits": symbol_bits,

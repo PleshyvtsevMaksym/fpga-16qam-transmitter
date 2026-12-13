@@ -1,4 +1,4 @@
-"""04-01 Transformer T1: differential DAC output to a single-ended 50 ohm output (Coilcraft SWB1010, 1:1)."""
+"""03-07 Transformer T1: differential DAC output to a single-ended 50 ohm output (Coilcraft SWB1010, 1:1)."""
 
 import numpy as np
 from scipy import signal

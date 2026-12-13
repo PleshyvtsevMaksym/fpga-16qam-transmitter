@@ -1,4 +1,4 @@
-"""Run the transmit model (py main.py): pipelines 01-04 and one figure per step."""
+"""Run the transmit model (py main.py): pipelines 01-03; measurements and figures are in 04_Measurement_Setup."""
 
 from importlib import import_module
 
@@ -6,12 +6,10 @@ import numpy as np
 
 import params
 
-_pipeline = import_module("05_pipeline")
+_pipeline = import_module("04_pipeline")
 run_ideal_reference_pipeline = _pipeline.run_ideal_reference_pipeline
 run_bit_true_fpga_pipeline = _pipeline.run_bit_true_fpga_pipeline
-run_physical_dac_pipeline = _pipeline.run_physical_dac_pipeline
-run_analog_output_pipeline = _pipeline.run_analog_output_pipeline
-step_plots = import_module("05_pipeline.step_plots")
+run_pcb_chain_pipeline = _pipeline.run_pcb_chain_pipeline
 
 
 # FPGA model that feeds the hardware: True = bit-true fixed-point FPGA,
@@ -19,26 +17,25 @@ step_plots = import_module("05_pipeline.step_plots")
 USE_FIXED_POINT_FPGA = True
 
 
-# 01 ideal reference, 02 bit-true FPGA, 03 physical DAC, 04 analog output
+# 01 ideal reference, 02 bit-true FPGA, 03 PCB chain
 def run_transmitter():
     ideal = run_ideal_reference_pipeline()
     fpga = run_bit_true_fpga_pipeline() if USE_FIXED_POINT_FPGA else ideal
-    dac, analog = run_hardware(fpga)
-    return ideal, fpga, dac, analog
+    pcb = run_pcb_chain(fpga)
+    return ideal, fpga, pcb
 
 
+# Run all levels and print what each one returns
 def main():
-    ideal, fpga, dac, analog = run_transmitter()
-    step_plots.plot_all_steps(ideal, fpga, dac, analog, params.SAMPLE_RATE)
+    ideal, fpga, pcb = run_transmitter()
+    print(f"01 ideal reference: {len(ideal['if_samples'])} samples at {params.SAMPLE_RATE / 1e6:g} MSa/s")
+    print(f"02 bit-true FPGA:   {len(fpga['if_samples'])} samples at {params.SAMPLE_RATE / 1e6:g} MSa/s")
+    print(f"03 PCB chain:       {len(pcb['output'])} samples on the load at {pcb['analog_sampling_rate'] / 1e6:g} MSa/s, "
+          f"full scale {pcb['full_scale']:.3f} V")
 
 
-DAC_SETTINGS = ("full_scale", "dac_bits", "dac_hd2_dbc", "dac_hd3_dbc",
-                "dac_hd_test_level_dbfs", "clock_jitter_rms", "analog_oversampling", "dac_nsd_dbfs_hz",
-                "dac_full_scale_current_a", "dac_iv_transimpedance_ohm", "seed")
-
-
-# All 03 and 04 pipeline arguments from params
-def hardware_settings(fpga):
+# All 03 PCB chain pipeline arguments from params
+def pcb_chain_settings(fpga):
     return dict(
         full_scale=fpga["full_scale"] if "full_scale" in fpga else float(np.max(np.abs(fpga["if_samples"]))),
         dac_bits=params.DAC_BITS,
@@ -60,20 +57,14 @@ def hardware_settings(fpga):
     )
 
 
-# 03 physical DAC + 04 analog output with params values; overrides change single values
-def run_hardware(fpga, **overrides):
-    settings = hardware_settings(fpga)
+# 03 PCB chain with params values; overrides change single values
+def run_pcb_chain(fpga, **overrides):
+    settings = pcb_chain_settings(fpga)
     unknown = set(overrides) - set(settings)
     if unknown:
-        raise KeyError(f"Unknown hardware setting(s): {sorted(unknown)}")
+        raise KeyError(f"Unknown PCB chain setting(s): {sorted(unknown)}")
     settings.update(overrides)
-
-    dac_settings = {}
-    for key in DAC_SETTINGS:
-        dac_settings[key] = settings.pop(key)
-    dac = run_physical_dac_pipeline(fpga["if_samples"], params.SAMPLE_RATE, **dac_settings)
-    analog = run_analog_output_pipeline(dac["electrical"], dac["analog_sampling_rate"], **settings)
-    return dac, analog
+    return run_pcb_chain_pipeline(fpga["if_samples"], params.SAMPLE_RATE, **settings)
 
 
 if __name__ == "__main__":
