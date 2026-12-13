@@ -1,5 +1,5 @@
-# Instrument settings shared by every level (level_0 ... level_3).
-# A script that needs another value changes it in its own code, not here.
+# Instrument settings shared by every measurement group.
+# A measurement that needs another value changes it in its own code, not here.
 
 [scope]                                  # RIGOL MSO1074Z
 resource = ""                            # "" = first RIGOL USB resource; LAN e.g. "TCPIP0::192.168.1.50::INSTR"
@@ -15,3 +15,30 @@ mode = "NORM"                            # NORM = screen data; RAW = internal me
 port = ""                                # "" = first Aim-TTi COM port; else e.g. "COM5"
 usb_vid = 0x103E                         # Aim-TTi USB vendor id, used to find the port; check in Device Manager
 timeout_s = 2.0
+
+[generator.limits]                       # checked before anything is sent; raise only on purpose
+max_vpp = 2.0                            # amplitude, Vpp (scope input and 50 ohm load safe)
+max_offset_v = 1.0                       # DC offset, V
+max_frequency_hz = 160e6                 # TGF4162 sine limit
+
+[acquisition]                            # common QAM acquisition (all levels, one capture each)
+generator_channel = 1
+arb_slot = 1
+amplitude_vpp = 1.0                      # loop peak = 0.5 V
+load = "OPEN"                            # generator amplitude refers to a high-Z load
+termination_ohm = 0                      # 0 = scope 1 Mohm input, no 50 ohm feed-through: no dBm from the lab
+scope_channel = 1
+volts_per_div = 0.2                      # 1 Vpp over 5 of 8 divisions
+timebase_s_per_div = 100e-6              # 12 div = 1.2 ms on screen
+memory_depth = 1_200_000                 # 2.4 ms at 500 MSa/s (measured) = 18 loops; one channel: 12k ... 24M (p. 2-5)
+settle_s = 1.0                           # wait after the output is switched on
+fft_center_hz = 25e6                     # built-in FFT screenshot: 0 ... 50 MHz
+fft_hz_per_div = 5e6
+
+[acquisition.sine]                       # M01 test sine
+frequency_hz = 5e6
+amplitude_vpp = 1.0
+sweep_hz = [0.5e6, 1e6, 2e6, 5e6, 10e6, 15e6, 20e6, 25e6]
+repeats = 10
+timebase_s_per_div = 10e-6               # 12 div = 120 us
+memory_depth = 120_000                   # 120k points over 120 us = 1 GSa/s

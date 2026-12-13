@@ -154,3 +154,22 @@ def compute_spurious(
     index = np.flatnonzero(allowed)[np.argmax(window_power[allowed])]
     worst = 10 * np.log10(window_power[index] + 1e-300) - channel
     return {"worst_dbc": float(worst), "frequency": float(window_center[index]), "sfdr_db": float(-worst)}
+
+
+# Occupied bandwidth: the band around the carrier that holds the given share of the power (default 99 %)
+def occupied_bandwidth(frequencies: np.ndarray, psd_db_hz: np.ndarray, center_frequency: float,
+                       search_width: float, fraction: float = 0.99) -> dict:
+    # 1. Linear power inside the search band around the carrier
+    _check_psd(frequencies, psd_db_hz)
+    inside = np.abs(frequencies - center_frequency) <= search_width / 2
+    f = frequencies[inside]
+    power = 10 ** (psd_db_hz[inside] / 10)
+
+    # 2. Cumulative power; band edges where (1 - fraction) / 2 is left on each side
+    cumulative = np.cumsum(power) / np.sum(power)
+    low = f[np.searchsorted(cumulative, (1 - fraction) / 2)]
+    high = f[np.searchsorted(cumulative, 1 - (1 - fraction) / 2)]
+
+    # 3. Power centroid = measured carrier frequency
+    centroid = np.sum(f * power) / np.sum(power)
+    return {"bandwidth_hz": float(high - low), "centroid_hz": float(centroid)}
