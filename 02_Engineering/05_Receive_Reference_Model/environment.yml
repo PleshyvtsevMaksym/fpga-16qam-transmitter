@@ -1,0 +1,15 @@
+# GNU Radio environment of the receive reference model (installed 2026-12-13).
+# Installed with radioconda 2025.03.14 (https://github.com/radioconda/radioconda-installer),
+# the conda distribution recommended in https://wiki.gnuradio.org/index.php/CondaInstall
+# Install path: %USERPROFILE%\radioconda (not on PATH, not the default Python).
+# Run:  & "$env:USERPROFILE\radioconda\python.exe" rx_main.py <waveform.npz>
+# GNU Radio Companion:  cmd /k "%USERPROFILE%\radioconda\Scripts\activate.bat"  then  gnuradio-companion
+# Rebuild only this environment elsewhere:  conda env create -f environment.yml
+name: gnuradio-receiver
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12.9
+  - gnuradio=3.10.12.0
+  - numpy=2.2.3
+  - scipy=1.15.2
